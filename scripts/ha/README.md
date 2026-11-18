@@ -82,7 +82,44 @@ RadioClub25 muestra el rol de cada nodo, si su edge atiende, la antigüedad de l
 
 El parche del panel está en `panel-ha/` (ver su README).
 
-## Failover (A cayó)
+## Failover automático (`rc25-auto-promover` en el VPS)
+
+Un servicio systemd en el VPS (`auto-promover.sh`, instalado como
+`/usr/local/sbin/rc25-auto-promover`) vigila HAProxy cada 10 s. Si **nadie** sirve
+`radioclub25_nodes` y el edge de A no responde durante `GRACIA_SEG` (120 s), promueve
+la primera reserva de `CANDIDATOS` (`c b`) con `promover.sh`, igual que el panel.
+
+- Un solo árbitro (el VPS): nunca se promueven dos reservas a la vez.
+- Al promover pone `rc25_a` en **MAINT** en web, Icecast y RTMP. Si A vuelve con su
+  base vieja, no recibe tráfico. El MAINT se escribe por el socket (efecto inmediato)
+  **y** como `disabled` en `haproxy.cfg`: HAProxy es compartido con `kipu-ha`, que lo
+  recarga en sus failovers, y una recarga **borra el estado de runtime**. Sin el
+  `disabled` en el fichero, cada recarga ajena devolvía `rc25_a` a UP y A servía en
+  paralelo con la promovida hasta la siguiente vuelta (10 s) — dos SQLite separadas.
+  Medido el 2026-11-18 con tres recargas de `kipu-ha` (10:33, 10:34, 10:52).
+- Repunta el SRT (DNAT 8890/udp) al nodo promovido.
+- Si la reserva no queda UP en HAProxy, detiene su stack y prueba la siguiente; si
+  ninguna puede, devuelve A a la normalidad y reintenta tras otra gracia.
+- **Una sola promoción**: si la promovida también cae, solo avisa (decisión manual).
+- Si se promueve a mano (panel o `promover.sh`), lo detecta y lo adopta igual.
+
+```bash
+scripts/ha/instalar-auto-promover.sh                 # instalar/actualizar (repetible)
+ssh vps-restaurante 'sudo rc25-auto-promover estado'  # principal, servers, SRT
+ssh vps-restaurante 'sudo journalctl -u rc25-auto-promover -f'
+ssh vps-restaurante 'sudo touch /var/lib/rc25-auto/pausa'   # mantenimiento: no promover
+```
+
+Ajustes en `/etc/default/rc25-auto-promover` (`GRACIA_SEG`, `CANDIDATOS`, `NOTIFICAR`).
+Los avisos van al Telegram del cluster: `NOTIFICAR=/usr/local/bin/sehuacho-avisar`
+(lo instala `scripts/infra/instalar-vigia.sh` del repo restaurante-saas). El vigía
+del cluster (`sehuacho-vigia`) además avisa con 🟠 mientras la radio funcione
+desde una reserva. Guía de recuperación de todos los sistemas:
+`restaurante-saas/docs/infra/RECUPERACION.md`.
+Al terminar un **failback** (abajo) hay que avisar al vigilante para que vuelva a
+habilitar A y el SRT (`failback-listo`).
+
+## Failover manual (A cayó)
 
 Desde el panel (**Promover RadioClub25 → Nodo B**) o en el nodo:
 
@@ -114,7 +151,10 @@ mv data/radioclub25.db data/radioclub25.db.antes-failback && rm -f data/radioclu
 mv data/radioclub25.db.failback data/radioclub25.db
 remoto b "cd /home/oyon/sehuacho/radioclub25 && docker compose down && rm -f data/.ha-principal data/failback.db"
 docker compose up -d
+ssh vps-restaurante 'sudo rc25-auto-promover failback-listo'   # rehabilita rc25_a y el SRT
 ```
+
+Si el promovido fue C, cambiar `remoto b`/rsync por C (vía VPS, ver `comun.sh`).
 
 ## Comprobar
 
