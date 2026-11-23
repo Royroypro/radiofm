@@ -3,6 +3,7 @@ package app_test
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -47,5 +48,25 @@ func TestPWAInstallable(t *testing.T) {
 	if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Content-Type"), "javascript") ||
 		res.Header.Get("Cache-Control") != "no-cache" {
 		t.Fatalf("sw.js = %d %v", res.StatusCode, res.Header)
+	}
+}
+
+// El botón flotante de WhatsApp sale solo si hay un número en Contacto y redes.
+func TestWhatsAppFloat(t *testing.T) {
+	e := newEnv(t)
+	if _, home := e.get("/"); strings.Contains(home, `class="wa-float"`) {
+		t.Fatal("sin número no debe mostrarse el botón de WhatsApp")
+	}
+	if _, home := e.get("/"); !strings.Contains(home, "data-pwa-strip") {
+		t.Fatal("falta la franja de instalación para teléfonos")
+	}
+	e.login("super@test.pe", "supersecreta")
+	if code, body := e.post("/admin/settings/contact", url.Values{"whatsapp": {"+51 987 654 321"}}); code != http.StatusSeeOther {
+		t.Fatalf("guardar WhatsApp = %d %s", code, body)
+	}
+	for _, p := range []string{"/", "/programacion", "/contacto"} {
+		if _, page := e.get(p); !strings.Contains(page, `class="wa-float" href="https://wa.me/51987654321"`) {
+			t.Errorf("%s no tiene el botón de WhatsApp", p)
+		}
 	}
 }

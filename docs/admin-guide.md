@@ -114,6 +114,10 @@ La web muestra siempre el botón **Instalar app** (arriba y en el pie). Instala 
 aplicación con su icono y su propia ventana (PWA): en Chrome y Edge abre el diálogo del navegador;
 en iPhone y otros navegadores muestra los pasos. Toma nombre, eslogan y colores de **Marca e
 identidad**. No necesita Google Play ni un APK, y cada cambio de la web le llega sola.
+En teléfonos sale además una franja fija bajo la cabecera con el botón **Instalar**; el oyente puede
+cerrarla y no vuelve a verla en 7 días.
+
+El **botón flotante de WhatsApp** usa el número de **Contacto y redes**; si se deja vacío, no aparece.
 
 ## Emisión → Streams (radio y TV) (administrador)
 Datos para configurar la PC emisora y OBS (ver `docs/streaming.md`), estado de las señales y

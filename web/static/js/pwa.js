@@ -1,11 +1,25 @@
 /* Botón «Instalar app» (PWA): instala la web como una aplicación, sin Google Play.
    - Chrome/Edge: abre el diálogo de instalación del navegador.
    - iPhone y navegadores sin ese diálogo: muestra los pasos para hacerlo a mano.
-   - Ya abierta como app: oculta el botón. */
+   - Ya abierta como app: oculta el botón.
+   En teléfonos muestra además una franja bajo la cabecera, que se puede cerrar (7 días). */
 (function () {
   'use strict';
   var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-pwa-install]'));
   var installPrompt = null;
+  var strip = document.querySelector('[data-pwa-strip]');
+  var STRIP_KEY = 'rc_pwa_strip_closed', STRIP_DAYS = 7;
+
+  // localStorage puede fallar (modo privado): entonces la franja vuelve a aparecer.
+  function stripClosed() {
+    try {
+      return Date.now() - Number(window.localStorage.getItem(STRIP_KEY) || 0) < STRIP_DAYS * 864e5;
+    } catch (e) { return false; }
+  }
+  function closeStrip() {
+    if (strip) strip.hidden = true;
+    try { window.localStorage.setItem(STRIP_KEY, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
+  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
@@ -17,8 +31,15 @@
     return window.navigator.standalone === true ||
       (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   }
-  function hide() { buttons.forEach(function (b) { b.hidden = true; }); }
+  function hide() {
+    buttons.forEach(function (b) { b.hidden = true; });
+    if (strip) strip.hidden = true;
+  }
   if (standalone()) { hide(); return; }
+  if (strip) {
+    strip.hidden = stripClosed();
+    strip.querySelector('[data-pwa-strip-close]').addEventListener('click', closeStrip);
+  }
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
