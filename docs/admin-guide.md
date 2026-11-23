@@ -109,6 +109,12 @@ versión: el pie de todas las páginas muestra «Descarga la app» con el botón
 de descarga directa del APK. Sin ninguno de los dos no se muestra nada; para quitar el botón del
 APK, borre su enlace y guarde. Suba siempre el APK **de release firmado**.
 
+### App instalable desde la web (sin Google Play)
+La web muestra siempre el botón **Instalar app** (arriba y en el pie). Instala la página como una
+aplicación con su icono y su propia ventana (PWA): en Chrome y Edge abre el diálogo del navegador;
+en iPhone y otros navegadores muestra los pasos. Toma nombre, eslogan y colores de **Marca e
+identidad**. No necesita Google Play ni un APK, y cada cambio de la web le llega sola.
+
 ## Emisión → Streams (radio y TV) (administrador)
 Datos para configurar la PC emisora y OBS (ver `docs/streaming.md`), estado de las señales y
 mostrar u ocultar la radio o la TV en la web.

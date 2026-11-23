@@ -1,0 +1,24 @@
+/* Botón «Instalar app» (PWA) y ventana con los pasos */
+.pwa-nav-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 8px 14px; border: 0; border-radius: 999px;
+  background: var(--red); color: var(--white); font: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; white-space: nowrap;
+}
+.pwa-nav-btn:hover { filter: brightness(1.1); }
+.pwa-nav-btn:focus-visible, button.app-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.pwa-nav-btn .icon { width: 16px; height: 16px; fill: currentColor; }
+.pwa-nav-btn[hidden], button.app-btn[hidden] { display: none; }
+.site-footer button.app-btn {
+  display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 12px; text-align: left;
+  background: var(--red); color: #fff; border: 1px solid var(--red); font: inherit; line-height: 1.1; cursor: pointer;
+}
+.site-footer button.app-btn:hover { filter: brightness(1.1); }
+.pwa-help {
+  width: min(420px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--navy); color: var(--white);
+}
+.pwa-help::backdrop { background: rgba(0, 0, 0, .6); }
+.pwa-help h2 { margin: 0 0 12px; font-size: 1.25rem; }
+.pwa-help ol { margin: 0 0 12px; padding-left: 20px; line-height: 1.5; }
+.pwa-help p { margin: 0 0 16px; font-size: .85rem; opacity: .8; }
+.pwa-help button { padding: 10px 22px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+@media (max-width: 900px) { .nav .pwa-nav-btn { margin: 6px 0 0; justify-content: center; } }

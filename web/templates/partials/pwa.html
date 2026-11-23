@@ -1,0 +1,11 @@
+{{/* App instalable (PWA): etiquetas del <head> y botón «Instalar app». Ver web/static/js/pwa.js. */}}
+{{define "pwahead"}}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/pwa/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{.Site.SiteName}}">
+  <link rel="stylesheet" href="/static/css/pwa.css?v=1">
+{{end}}
+{{define "pwabutton"}}<button class="pwa-nav-btn" type="button" data-pwa-install>
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM5 19h14v2H5v-2Z"/></svg>Instalar app</button>{{end}}

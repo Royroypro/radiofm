@@ -105,6 +105,8 @@ func NewRouter(d Deps) http.Handler {
 
 	// --- Sin restricciones de licencia ---
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	r.Get("/manifest.webmanifest", pub.Manifest) // app instalable (PWA)
+	r.Get("/sw.js", pub.ServiceWorker(d.StaticFS))
 	r.Handle("/static/*", http.StripPrefix("/static/", cacheStatic(http.FileServerFS(d.StaticFS))))
 	r.Handle("/uploads/*", http.StripPrefix("/uploads/", cacheStatic(apkDownload(noDirListing(http.FileServer(http.Dir(d.Store.Root())))))))
 	r.Post("/internal/mediamtx/auth", pub.MediaMTXAuth)

@@ -52,8 +52,8 @@ func (e *env) saveSettingsWithFile(fields url.Values, filename string, content [
 
 func TestAppDownloadLinks(t *testing.T) {
 	e := newEnv(t)
-	if _, home := e.get("/"); strings.Contains(home, "Descarga la app") {
-		t.Fatal("sin enlaces configurados no debe mostrarse la descarga")
+	if _, home := e.get("/"); strings.Contains(home, "APK para Android") || strings.Contains(home, "Disponible en") {
+		t.Fatal("sin enlaces configurados no deben mostrarse Google Play ni el APK")
 	}
 	e.login("super@test.pe", "supersecreta")
 	base := url.Values{"site_name": {"Radio Club 25"}, "color_navy": {"#0A1A6B"}, "color_royal": {"#223CB8"},
