@@ -6,7 +6,10 @@
 # en B y C una copia con un RPO de ~5 min:
 #   - base: copia consistente con `radioweb backup` (VACUUM INTO), sin parar la app,
 #     y se reemplaza entera en el nodo (se borran sus -wal/-shm viejos);
-#   - uploads/: rsync que solo AÑADE y actualiza (no borra), como el mirror del legado.
+#   - uploads/: rsync que solo AÑADE y actualiza (no borra), como el mirror del legado;
+#   - emisor/ (versiones de Club25 Emisor e instalador) y studio-backups/ (copias de
+#     la configuración de las PC): igual que uploads/. Sin ellos, tras un failover el
+#     panel listaría versiones cuyo .exe no está y las PC no podrían actualizarse.
 #
 # Nunca escribe en un nodo cuyo stack corre: ese nodo fue promovido y su base es la
 # buena. Al terminar deja data/.ha-sync con la fecha (el panel HA la muestra).
@@ -42,5 +45,8 @@ for nodo in "${NODOS[@]}"; do
   copiar "$nodo" "$SNAP" "$repo/data/.radioclub25.db.nuevo" -a
   remoto "$nodo" "cd $repo/data && rm -f radioclub25.db-wal radioclub25.db-shm && mv .radioclub25.db.nuevo radioclub25.db && date -Is > .ha-sync"
   copiar "$nodo" "data/uploads/" "$repo/data/uploads/" -a
+  for d in emisor studio-backups; do
+    [ -d "data/$d" ] && copiar "$nodo" "data/$d/" "$repo/data/$d/" -a
+  done
   log "${nodo^^}: base y archivos al día"
 done
