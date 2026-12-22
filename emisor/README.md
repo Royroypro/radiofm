@@ -28,14 +28,15 @@ Si al iniciar falta un dato, el aviso lleva directo al apartado donde está.
 | | |
 |---|---|
 | Entradas de audio | **micrófono o entrada de línea** (DirectShow), **audio de la PC**: lo que suena en los altavoces o en cualquier salida de reproducción (HDMI, auriculares, cable virtual…), o tono de prueba. Se elige primero el tipo y después el dispositivo, así los micrófonos y las salidas de reproducción van en listas separadas. |
-| Entradas de video | cámara o capturadora (DirectShow), captura de pantalla (todo el escritorio), **video desde una dirección http:// o https://** (archivo MP4 o directo HLS `.m3u8`, MPEG-TS, FLV; se reconecta si el origen se corta), barras de prueba |
-| Audio de la TV | micrófono o línea, audio de la PC, **el audio que trae el video** (si viene de una dirección), tono de prueba o «sin audio» (silencio, para que la pista AAC exista igual) |
+| Entradas de video | cámara o capturadora (DirectShow), captura de pantalla (todo el escritorio), **video desde una dirección http:// o https://** (archivo MP4 o directo HLS `.m3u8`, MPEG-TS, FLV; se reconecta si el origen se corta), **cámara IP o servidor RTSP** (`rtsp://` o `rtsps://`, por TCP; 1.7.0), barras de prueba |
+| Audio de la TV | **audio de la radio** (la misma entrada de la pestaña Radio, sin retraso), **la radio desde el servidor** (Icecast, lo que oyen los oyentes), micrófono o línea, audio de la PC, tono de prueba o «sin audio» (silencio, para que la pista AAC exista igual). Con video por dirección o RTSP, además se elige **qué audio sale** (1.7.0): solo el del video, solo el elegido o **los dos mezclados** con volumen para cada uno. Si el video no trae audio (videos de fondo), sale el elegido: la TV nunca queda muda. |
 | Medidores | pico y RMS por canal, 10 por segundo, de -60 a 0 dB |
 | Estado | Detenido / Conectando / En vivo (con reloj, kbps y fps) / Reconectando en N s (intento N) |
 | Reconexión | automática, con espera creciente (1, 2, 4… hasta 30 s). Si una conexión se queda sin avanzar 20 s, se reinicia. Si el servidor rechaza la clave 3 veces seguidas, se detiene y lo explica (reintentar no lo arregla). |
 | Errores | los mensajes de ffmpeg se traducen a una explicación (clave rechazada, puerto cerrado, DNS, micrófono desconectado…) |
 | **MEJORA** | botón en cada tarjeta (radio y TV): procesador de sonido como el de una emisora FM. Amplifica y empareja el volumen (compresor 3:1 desde -18 dBFS con +8 dB de ganancia), da cuerpo y brillo (+4 dB de graves y +2,5 dB de agudos), quita retumbe (pasa-altos de 50 Hz) y nunca satura (limitador a -0,5 dBFS). **Se enciende y apaga al aire, sin cortar** (en alrededor de 1,5 s). Los medidores muestran el audio ya procesado. |
-| **Aplicar** | un botón en cada tarjeta y una barra arriba de las pestañas Radio y TV. Si cambia algo con la salida al aire (formato, bitrate, dispositivo, servidor…), avisa «Hay cambios sin aplicar» y, al pulsar Aplicar, esa conexión se reinicia sola en menos de un segundo con los cambios. La otra salida sigue al aire. Si la configuración nueva está incompleta, no corta y explica qué falta. |
+| **Cambio de entrada al aire** | (1.6.0) la **entrada de audio** de la radio y la del audio de la TV (micrófono, línea, audio de la PC, tono, silencio) se cambian **al aire, sin reconectar**: los oyentes no se cortan. El codificador lee siempre de un bus de audio interno (`internal/feed`) y lo que lo alimenta se intercambia. Si el micrófono elegido se desconecta, la emisión sigue con silencio y la captura se reabre sola cada 3 s. Solo pasar a o desde «el audio del video» (TV desde una dirección) reconecta, en seguida y sin pulsar nada. |
+| **Aplicar** | un botón en cada tarjeta y una barra arriba de las pestañas Radio y TV. Si cambia algo que **exige** reconectar con la salida al aire (formato, bitrate, servidor, clave, video…), avisa «Hay cambios sin aplicar» y, al pulsar Aplicar, esa conexión se reinicia sola en menos de un segundo con los cambios. La otra salida sigue al aire. Si la configuración nueva está incompleta, no corta y explica qué falta. |
 | **Arranque y segundo plano** | pestaña «Arranque»: **Iniciar con Windows** (se abre solo al iniciar sesión, oculto junto al reloj), **Empezar a emitir al abrir** (inicia solo lo marcado con «Emitir») y **Seguir en segundo plano** (la X oculta la ventana y la emisión sigue). Ícono junto al reloj: muestra el estado al pasar el mouse; clic = abrir la ventana; clic derecho = Mostrar / Iniciar / Detener todo / Salir. Abrir el programa otra vez trae la ventana que ya está corriendo (una sola copia). |
 | **Bloque «Mejoras»** | en las pestañas Radio y TV reúne la **ganancia** (deslizador de -30 a +30 dB), el botón **MEJORA** y el **ecualizador**. Todo se aplica al aire, sin cortar (la ganancia con el filtro `volume@ganancia`). |
 | **Ecualizador** | 10 bandas (32 Hz a 16 kHz, ±12 dB) para la radio y para el audio de la TV, con deslizadores. Se cambia **al aire, sin cortar**. Perfiles de fábrica: Plano, Radio FM, Modo fiesta, Voz / programa hablado, Reggaetón / urbano, Cumbia / salsa, Rock, Baladas, Música suave y Clásica / instrumental. Se pueden **guardar perfiles propios** con nombre (y borrarlos). Doble clic en una banda la deja en 0. Un limitador final (-0,3 dBFS) evita que se sature al subir bandas. |
@@ -76,10 +77,49 @@ conexión TCP local (`internal/loopback`). Detalles:
 
 En la pestaña TV, tipo «Video desde una dirección http/https»: se escribe la dirección de un archivo
 (`https://…/video.mp4`) o de un directo (`https://…/index.m3u8`). El video se lee a velocidad real, se
-reescala a la resolución elegida y se recodifica a H.264 (y el audio a AAC) para MediaMTX. El audio de
-la TV puede ser «el audio que trae el video» o cualquier otro (micrófono, audio de la PC…). Cuando un
+reescala a la resolución elegida y se recodifica a H.264 (y el audio a AAC) para MediaMTX. Cuando un
 archivo termina, el supervisor lo vuelve a empezar como una reconexión. Una dirección que no existe
 muestra «No se encontró nada en esa dirección (404)».
+
+### Cámara IP o servidor RTSP (1.7.0)
+
+Tipo «Cámara IP o servidor RTSP»: se escribe la dirección de la cámara, del DVR/NVR o de un servidor
+RTSP, con usuario y clave si los pide: `rtsp://usuario:clave@192.168.1.64:554/ruta`. La ruta depende de
+la marca (por ejemplo `/Streaming/Channels/101` en Hikvision o `/cam/realmonitor?channel=1&subtype=0` en
+Dahua; búsquela en el manual o en la app de la cámara). Se lee siempre **por TCP**, porque por UDP, en
+wifi o en internet, se pierden paquetes y la imagen sale rota. Si la cámara deja de mandar datos 15 s,
+se reconecta. La clave de la dirección no aparece en el registro ni en el resumen. Errores propios:
+clave de la cámara rechazada (401: se detiene tras 3 intentos, como con la clave del servidor) y ruta
+que no existe (404).
+
+### Qué audio sale con un video por dirección o RTSP (1.7.0)
+
+Un video por dirección o una cámara RTSP pueden traer audio propio o no traerlo (videos de fondo,
+cámaras sin micrófono). En TV → Entradas, «¿Qué audio sale con este video?»:
+
+| Opción | Qué sale | Si el video no trae audio |
+|---|---|---|
+| Solo el audio del video | el del video | el «audio de abajo» |
+| Solo el audio de abajo | el elegido (radio, micrófono…); el del video se descarta | el mismo |
+| Los dos mezclados | los dos, cada uno con su volumen (-30 a +12 dB) | solo el «audio de abajo» |
+
+Antes de cada conexión el emisor abre el video sin emitir y mira si trae pista de audio (lo recuerda
+10 minutos para la misma dirección, así un archivo que vuelve a empezar no espera). El registro dice
+qué audio se usa: «el video no trae audio: se usa el audio de la radio».
+
+El «audio de abajo» puede ser:
+
+- **Audio de la radio:** la misma entrada que la pestaña Radio, sin retraso, aunque la radio no esté
+  emitiendo. Si se cambia la entrada de la radio, la TV cambia con ella, al aire y sin reconectar.
+- **La radio desde el servidor:** el emisor escucha el montaje de la radio en Icecast
+  (`http://servidor:8010/radio`, como un oyente). Sale exactamente lo que está al aire, venga de esta PC
+  o de otra (Club25 Estudio, Jazler en otra máquina…), con unos segundos de retraso. Si la radio no está
+  al aire, la TV va en silencio y se reintenta cada 3 s.
+- Micrófono o línea, audio de la PC, tono o silencio, como antes.
+
+Cambiar el «audio de abajo» va al aire sin reconectar; cambiar la opción o los volúmenes de la mezcla
+se aplica con **Aplicar** (reconecta en menos de un segundo). Las configuraciones anteriores con «el
+audio que trae el video» pasan solas a «Solo el audio del video» con el audio de la radio de respaldo.
 
 ## Los valores por defecto y cómo llegan los datos
 
@@ -110,8 +150,10 @@ Orden de carga de la configuración (cada capa pisa a la anterior):
    clave de la TV y token) se guardan **cifradas con DPAPI** del usuario de Windows, así que el archivo
    copiado a otra PC no sirve.
 
-Los cambios se guardan solos. Con la salida al aire se usan al pulsar **Aplicar**, que reconecta en
-seguida. MEJORA y la casilla «Emitir» no necesitan reiniciar.
+Los cambios se guardan solos. Con la salida al aire, la entrada de audio, MEJORA, el ecualizador, la
+ganancia y la casilla «Emitir» se aplican en el acto, **sin reconectar**. Lo que de verdad exige una
+conexión nueva (formato, bitrate, servidor, montaje, clave, fuente o tamaño del video) espera a
+**Aplicar**, que reconecta en menos de un segundo.
 
 ### Arranque con Windows y segundo plano
 
@@ -355,6 +397,30 @@ de Chocolatey, copia el ffmpeg real) y arma `build\dist\Club25Emisor-<versión>.
 descomprimiendo, sin instalador. Requiere WebView2, que ya viene en Windows 10 y 11. ffmpeg es GPL: al
 entregarlo, indique de dónde sale su código fuente (el LEEME lo menciona).
 
+### Instalador (1.7.0)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\instalador.ps1
+```
+
+Arma `build\bin\Club25Emisor-<versión>-instalador.exe` (unos 53 MB) con **todo lo necesario para emitir**:
+el programa, `emisor-consola.exe`, `ffmpeg.exe` con su licencia, LEEME y el ejemplo de
+`emisor.defaults.json`. Si la PC no tiene WebView2, el instalador lo instala.
+
+- ffmpeg lo descarga `scripts\get-ffmpeg.ps1`: la misma build GPL de BtbN fijada que usa Club25 Estudio,
+  verificada con SHA-256 (si no coincide, no se usa). Queda en `third_party\ffmpeg\` (no se versiona).
+- Se instala **por usuario y sin administrador** en `%LOCALAPPDATA%\Programs\Club25 Emisor`, para que
+  la actualización automática pueda reemplazar el `.exe` (en Archivos de programa no podría).
+- Crea accesos en el escritorio y en el menú Inicio, y aparece en Configuración → Aplicaciones.
+- Si el emisor está abierto (aunque esté oculto junto al reloj), pide cerrarlo antes de reemplazarlo.
+- Al desinstalar quita el programa, los accesos y «Iniciar con Windows», pero **conserva la
+  configuración** (`%APPDATA%\Club25 Emisor`).
+- Instalación silenciosa: `Club25Emisor-<versión>-instalador.exe /S` (carpeta propia: `/D=C:\ruta`, al final).
+
+Requisitos para armarlo, además de los de «Compilar»: NSIS 3 (`winget install NSIS.NSIS`). El
+instalador se define en `build\windows\installer\project.nsi`. Los archivos intermedios van en
+`%TEMP%\club25-emisor-instalador`, porque NSIS no acepta rutas de más de 260 caracteres.
+
 ## Pruebas
 
 ```powershell
@@ -382,6 +448,9 @@ go test ./...
   - ecualizador al aire (+6 dB en 1 kHz con un tono de 1 kHz sube el nivel 6 dB, sin reconectar);
   - autenticación, latido, copia de la configuración y descarga verificada, contra un servidor falso
     (`internal/license`), y el cambio del `.exe` con relanzamiento (`internal/updater`);
+  - cambio de entrada al aire (tono → silencio → audio de la PC → tono) con Icecast recibiendo sin
+    pausa y la misma conexión (`TestInputSwitchLive`); el bus con capturas falsas, incluida una que se
+    corta y se reabre (`internal/feed`);
   - MEJORA al aire (el tono sube de -21 a -13 dB y vuelve, sin reconectar) y Aplicar (de MP3 a AAC en
     menos de un segundo);
   - TV desde una dirección: un MP4 por http y un HLS por https servidos en local, con el audio del video,
