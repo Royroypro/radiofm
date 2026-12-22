@@ -67,7 +67,7 @@ func NewRouter(d Deps) http.Handler {
 		Ads: d.Ads, Media: d.Media,
 		License: d.License, Gate: d.Gate, Studio: d.Studio, Log: d.Log, InternalToken: d.Cfg.InternalToken}
 	adm := &admin.Handler{Views: d.Views, Auth: d.Auth, Settings: d.Settings, Programs: d.Programs, Ads: d.Ads,
-		Frequencies: d.Frequencies, Media: d.Media, License: d.License, Studio: d.Studio, Store: d.Store, Cfg: d.Cfg, Log: d.Log}
+		Frequencies: d.Frequencies, Media: d.Media, License: d.License, Studio: d.Studio, Emisor: d.Emisor, Store: d.Store, Cfg: d.Cfg, Log: d.Log}
 	stu := &studioapi.Handler{Studio: d.Studio, Settings: d.Settings, Frequencies: d.Frequencies, Programs: d.Programs,
 		Emisor: d.Emisor, Cfg: d.Cfg, Log: d.Log}
 	sup := &superadmin.Handler{Views: d.Views, Billing: d.Billing, License: d.License, Audit: d.Audit, Media: d.Media,
@@ -105,6 +105,8 @@ func NewRouter(d Deps) http.Handler {
 
 	// --- Sin restricciones de licencia ---
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	r.Get("/manifest.webmanifest", pub.Manifest) // app instalable (PWA)
+	r.Get("/sw.js", pub.ServiceWorker(d.StaticFS))
 	r.Handle("/static/*", http.StripPrefix("/static/", cacheStatic(http.FileServerFS(d.StaticFS))))
 	r.Handle("/uploads/*", http.StripPrefix("/uploads/", cacheStatic(apkDownload(noDirListing(http.FileServer(http.Dir(d.Store.Root())))))))
 	r.Post("/internal/mediamtx/auth", pub.MediaMTXAuth)
@@ -218,6 +220,8 @@ func NewRouter(d Deps) http.Handler {
 			r.Get("/studio", adm.StudioPage)
 			// Accesos y seguridad: tokens de las PC, clave de la TV, fuente de Icecast
 			r.Get("/access", adm.AccessPage)
+			r.Get("/emisor", adm.EmisorPage) // Club25 Emisor para la PC de una ciudad
+			r.Get("/emisor/download", adm.EmisorDownload)
 			r.Post("/access/tv", adm.AccessTVSave)
 			r.Post("/access/studio/{fid}/token", adm.StudioTokenNew)
 			r.Post("/access/studio/{fid}/token/revoke", adm.StudioTokenRevoke)
@@ -270,6 +274,9 @@ func NewRouter(d Deps) http.Handler {
 		r.Get("/audit", sup.AuditLog)
 
 		r.Get("/emisor", sup.EmisorPage)
+		r.Get("/emisor/download", sup.EmisorDownload)
+		r.Post("/emisor/installer", sup.EmisorInstallerUpload)
+		r.Get("/emisor/installer/download", sup.EmisorInstallerDownload)
 		r.Post("/emisor/provider", sup.EmisorProviderSave)
 		r.Post("/emisor/releases", sup.EmisorReleaseUpload)
 		r.Post("/emisor/releases/{id}/delete", sup.EmisorReleaseDelete)

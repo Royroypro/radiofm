@@ -186,6 +186,12 @@ label.opt .muted { font-size: 12px; }
 #pl-list li.current { color: #fff; font-weight: 600; }
 #pl-list li.current::marker { color: var(--go); }
 .btn.mini { padding: 1px 8px; font-size: 11px; }
+.btn.on { background: var(--go); border-color: var(--go); color: #06150d; font-weight: 600; }
+.prio-box { grid-column: 1 / -1; }
+.prio-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#prio-list { margin: 6px 0 0; padding-left: 22px; }
+#prio-list li { display: flex; gap: 8px; align-items: center; margin: 3px 0; }
+#prio-list li .src { font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
 
 /* Bloque «Mejoras» (ganancia, MEJORA y ecualizador) */
 fieldset.mejoras { border-color: #4a3a7a; background: linear-gradient(180deg, rgba(123, 76, 224, .07), transparent 120px); }

@@ -32,6 +32,7 @@ func (rd *Renderer) funcs() template.FuncMap {
 		},
 		"moneyInput": func(m domain.Money) string { return fmt.Sprintf("%d.%02d", int64(m)/100, int64(m)%100) },
 		"pct":        func(f float64) string { return fmt.Sprintf("%.1f %%", f) },
+		"bytesMB":    func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/(1<<20)) },
 		"json": func(v any) template.JS {
 			b, _ := json.Marshal(v)
 			return template.JS(b)

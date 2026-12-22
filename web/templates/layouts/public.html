@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&family=Playfair+Display:ital,wght@1,800;1,900&display=swap">
   <link rel="stylesheet" href="/static/css/site.css?v=20261111">
   {{template "theme" .}}
+  {{template "pwahead" .}}
   {{block "head" .}}{{end}}
 </head>
 <body>
@@ -31,8 +32,10 @@
         <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Inicio</a>
         <a href="/programacion" {{if eq .Path "/programacion"}}aria-current="page"{{end}}>Programación</a>
         <a href="/contacto" {{if eq .Path "/contacto"}}aria-current="page"{{end}}>Contacto</a>
+        {{template "pwabutton"}}
       </nav>
     </div>
+    {{template "pwastrip" .}}
   </header>
 
   {{with .Banner "header"}}<div class="ad-slot-header"><div class="container">{{template "banner" .}}</div></div>{{end}}
@@ -71,9 +74,12 @@
     </div>
   </div>
 
+  {{template "whatsappfloat" .Site}}
+
   <audio id="radio-audio" preload="none" data-src="{{.Site.RadioStreamURL}}"></audio>
   <script>window.RC = {{json (playerConfig .Site)}};</script>
-  <script src="/static/js/site.js?v=20261111" defer></script>
+  <script src="/static/js/site.js?v=20261119" defer></script>
+  <script src="/static/js/pwa.js?v=2" defer></script>
   {{block "scripts" .}}{{end}}
 </body>
 </html>{{end}}

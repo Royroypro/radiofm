@@ -47,7 +47,12 @@ func (h *Handler) emisorData(r *http.Request, prov domain.ProviderInfo) (map[str
 			rows = append(rows, emisorConfigRow{Label: f.Label(), Count: h.Emisor.ConfigCount(f.ID)})
 		}
 	}
+	inst, err := h.Emisor.Installer(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{"Provider": prov, "Releases": rels, "Configs": rows, "MaxMB": emisor.MaxReleaseBytes >> 20,
+		"Installer": inst, "InstallerMaxMB": emisor.MaxInstallerBytes >> 20,
 		"Default": domain.DefaultProviderInfo()}, nil
 }
 

@@ -60,19 +60,31 @@ func (h *Handler) Config(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	freqs := []map[string]any{}
+	// La TV es un solo canal para todas las frecuencias: se sugiere enviarla solo
+	// desde la PC de la principal (la primera activa), para que no se pisen.
+	tvPrimary := false
 	if list, err := h.Frequencies.Active(r.Context()); err == nil {
+		tvPrimary = len(list) > 0 && list[0].ID == f.ID
 		for _, o := range list {
 			freqs = append(freqs, map[string]any{"id": o.ID, "city": o.City, "frequency": o.Frequency, "band": o.Band,
 				"label": o.Label()})
 		}
 	}
-	// La clave de fuente NO se envía: se escribe una vez en la PC y se guarda cifrada (DPAPI).
-	// Si el audio de esta frecuencia sale de otro servidor, host va vacío y la PC
-	// conserva el servidor que tenga configurado.
-	ice := map[string]any{"host": "", "port": 0, "mount": "", "user": "source", "radio_enabled": set.RadioEnabled,
-		"source": string(f.Source)}
+	// Todo lo necesario para emitir sin escribir nada a mano: servidor, puerto, SU
+	// montaje, usuario y contraseña de fuente (solo por HTTPS y con el token de esta
+	// frecuencia; la PC la guarda cifrada con DPAPI), y los datos del stream que ven
+	// los reproductores. Si el audio de esta frecuencia sale de otro servidor, host y
+	// password van vacíos y la PC conserva el servidor que tenga configurado.
+	name := strings.TrimSpace(set.SiteName + " " + f.Label())
+	if f.City != "" {
+		name += " · " + f.City
+	}
+	ice := map[string]any{"host": "", "port": 0, "mount": "", "user": "source", "password": "", "radio_enabled": set.RadioEnabled,
+		"source": string(f.Source), "stream_name": name, "description": set.Slogan, "website": h.Cfg.BaseURL,
+		"genre": "Variado", "idle_title": set.SiteName}
 	if !f.IsExternal() {
 		ice["host"], ice["port"], ice["mount"] = h.Cfg.IngestHost, h.Cfg.IcecastPublicPt, f.Mount
+		ice["password"] = h.Cfg.IcecastSourcePass
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"station": map[string]any{
@@ -89,6 +101,11 @@ func (h *Handler) Config(w http.ResponseWriter, r *http.Request) {
 			"enabled": set.TVEnabled,
 			"url":     fmt.Sprintf("rtmp://%s:%d/%s", h.Cfg.IngestHost, h.Cfg.RTMPPublicPort, h.Cfg.MediaMTXPath),
 			"user":    set.TVPublishUser, "pass": set.TVPublishPass,
+			"host": h.Cfg.IngestHost, "rtmp_port": h.Cfg.RTMPPublicPort, "srt_port": h.Cfg.SRTPublicPort,
+			"path": h.Cfg.MediaMTXPath,
+			// shared: un solo canal para todas las frecuencias; primary: esta PC es la que
+			// debería enviarla (la de la frecuencia principal).
+			"shared": true, "primary": tvPrimary,
 		},
 		"server_time": time.Now().UTC().Format(time.RFC3339),
 	})

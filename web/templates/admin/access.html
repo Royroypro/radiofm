@@ -1,6 +1,8 @@
 {{/* Accesos y seguridad → Tokens y claves.
      .Data: Stations []admin.StudioStation, TokenFor int64, NewToken string, APIBase string,
-            S domain.SiteSettings, Info admin.StreamInfo, TVPlanEnabled bool */}}
+            S domain.SiteSettings, Info admin.StreamInfo, TVPlanEnabled bool,
+            Emisor *domain.EmisorRelease (versión vigente o nil),
+            Installer *domain.EmisorInstaller (o nil), PanelURL string */}}
 {{define "content"}}
 {{$d := .Data}}{{$i := $d.Info}}
 <p class="muted page-intro">Todo lo que permite conectarse a la emisión desde fuera del panel. Trátelo como una contraseña:
@@ -10,7 +12,7 @@
 {{with $d.NewToken}}
 <div class="alert alert-warn">
   <p><strong>Copie este token ahora: no se volverá a mostrar.</strong> Péguelo en Club25 Estudio → Ajustes → Sincronización
-    de la PC de esa frecuencia. Si lo pierde, genere otro.</p>
+    o en Club25 Emisor → Ajustes → Datos del panel de la PC de esa frecuencia. Si lo pierde, genere otro.</p>
   <span class="copy-row"><input type="text" readonly value="{{.}}"><button class="btn btn-sm btn-ghost" type="button" data-copy>Copiar</button></span>
 </div>
 {{end}}
@@ -47,6 +49,13 @@
   </table>
   </div>
   <p class="small muted">El estado detallado de cada PC está en <a href="/admin/studio">Monitoreo del estudio</a>.</p>
+</section>
+
+<section class="box" id="emisor">
+  <h2>Club25 Emisor (programa para enviar la señal)</h2>
+  <p class="small muted">El instalador y los pasos están en <a href="/admin/emisor">Emisión → Descargar Club25 Emisor</a>.
+    Use el token de la frecuencia de esa ciudad (tabla de arriba).</p>
+  <p><a class="btn" href="/admin/emisor/download" download>Descargar Club25 Emisor</a></p>
 </section>
 
 <div class="grid grid-2">

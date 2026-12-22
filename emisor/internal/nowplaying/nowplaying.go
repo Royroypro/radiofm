@@ -27,8 +27,38 @@ type Track struct {
 	Kind   string `json:"kind"`    // tipo de evento según Jazler (song, spot, jingle, idle…) o "texto"
 }
 
+// Modos de Jazler según el evento de NowOnAir.xml (Mode).
+const (
+	ModeMusic     = "musica"   // pasa una canción
+	ModeBreak     = "tanda"    // cuña, jingle, sweeper… propios
+	ModeSatellite = "satelite" // eventType="rebroadcast": retransmite el satélite
+	ModeIdle      = "espera"   // eventType="idle" o vacío: Jazler detenido o sin datos
+)
+
+// Mode dice en qué modo está Jazler según lo que escribió. Jazler RadioStar 2
+// escribe eventType="rebroadcast" cuando retransmite el satélite (con el texto
+// «Text displayed if Jazler is on rebroadcast» de Internet File Updating Services)
+// y eventType="idle" cuando no emite.
+func Mode(tr Track) string {
+	k := strings.ToLower(strings.TrimSpace(tr.Kind))
+	switch {
+	case tr.IsSong && strings.TrimSpace(tr.Title) != "":
+		return ModeMusic
+	case strings.Contains(k, "broadcast"), strings.Contains(k, "sat"), strings.Contains(k, "relay"), strings.Contains(k, "link"):
+		return ModeSatellite
+	case k == "" || k == "idle" || k == "song" || k == "texto" || strings.Contains(k, "stop") || strings.Contains(k, "none") || strings.Contains(k, "unavailable"):
+		return ModeIdle
+	}
+	return ModeBreak
+}
+
+// ModeText es el modo para mostrar al operador.
+func ModeText(mode string) string {
+	return map[string]string{ModeMusic: "música", ModeBreak: "tanda (cuña o jingle)", ModeSatellite: "satélite (retransmisión)", ModeIdle: "en espera"}[mode]
+}
+
 // jazlerIdle son textos que Jazler escribe cuando no está emitiendo música.
-var jazlerIdle = []string{"sorry, service not available"}
+var jazlerIdle = []string{"sorry, service not available", "sorry, this service is not available"}
 
 // Parse interpreta el contenido de un archivo de «lo que suena» (XML de Jazler o texto).
 func Parse(data []byte) (Track, bool) {

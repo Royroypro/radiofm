@@ -1,0 +1,56 @@
+/* Botón «Instalar app» (PWA) y ventana con los pasos */
+.pwa-nav-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 8px 14px; border: 0; border-radius: 999px;
+  background: var(--red); color: var(--white); font: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; white-space: nowrap;
+}
+.pwa-nav-btn:hover { filter: brightness(1.1); }
+.pwa-nav-btn:focus-visible, button.app-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.pwa-nav-btn .icon { width: 16px; height: 16px; fill: currentColor; }
+.pwa-nav-btn[hidden], button.app-btn[hidden] { display: none; }
+.site-footer button.app-btn {
+  display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 12px; text-align: left;
+  background: var(--red); color: #fff; border: 1px solid var(--red); font: inherit; line-height: 1.1; cursor: pointer;
+}
+.site-footer button.app-btn:hover { filter: brightness(1.1); }
+.pwa-help {
+  width: min(420px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 18px;
+  background: var(--navy); color: var(--white);
+}
+.pwa-help::backdrop { background: rgba(0, 0, 0, .6); }
+.pwa-help h2 { margin: 0 0 12px; font-size: 1.25rem; }
+.pwa-help ol { margin: 0 0 12px; padding-left: 20px; line-height: 1.5; }
+.pwa-help p { margin: 0 0 16px; font-size: .85rem; opacity: .8; }
+.pwa-help button { padding: 10px 22px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+@media (max-width: 900px) { .nav .pwa-nav-btn { margin: 6px 0 0; justify-content: center; } }
+
+/* Franja «Instala la app»: solo en teléfonos, dentro de la cabecera fija */
+.pwa-strip { display: none; }
+@media (max-width: 820px) {
+  .pwa-strip:not([hidden]) {
+    display: flex; align-items: center; gap: 10px; padding: 7px var(--gutter);
+    background: var(--royal); border-top: 1px solid var(--line);
+  }
+  .pwa-strip img { width: 34px; height: 34px; flex: none; }
+  .pwa-strip span { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.2; }
+  .pwa-strip strong { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pwa-strip small { font-size: .7rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pwa-strip-btn {
+    flex: none; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: var(--red); color: var(--white); font-weight: 800; font-size: .85rem;
+  }
+  .pwa-strip-close {
+    flex: none; width: 32px; height: 36px; padding: 0; border: 0; background: none;
+    color: var(--white); font-size: 1.4rem; line-height: 1; opacity: .8;
+  }
+  .pwa-strip-btn[hidden] { display: none; }
+}
+
+/* Botón flotante de WhatsApp: encima del reproductor fijo */
+.wa-float {
+  position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 35;
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: #25D366; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); transition: transform .15s ease;
+}
+.wa-float:hover { transform: scale(1.08); }
+.wa-float:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+.wa-float .icon { width: 30px; height: 30px; }

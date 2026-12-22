@@ -51,14 +51,16 @@
 </div>
 {{end}}
 
-{{/* "appdownload": botones «Descarga la app» (Google Play y/o APK directo). Recibe
-     domain.SiteSettings; se configuran en Admin → App Android.
-     Sin ninguno de los dos enlaces no se muestra nada. */}}
+{{/* "appdownload": «Descarga la app». Siempre el botón «Instalar app» (PWA, ver pwa.js);
+     Google Play y APK directo solo si tienen enlace en Admin → App Android.
+     Recibe domain.SiteSettings. */}}
 {{define "appdownload"}}
-{{if or .AppPlayStoreURL .AppAPKURL}}
 <div class="app-download">
   <span class="app-download-title">Descarga la app</span>
   <div class="app-download-btns">
+    <button class="app-btn" type="button" data-pwa-install>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM5 19h14v2H5v-2Z"/></svg>
+      <span><small>Sin Google Play</small>Instalar app</span></button>
     {{with .AppPlayStoreURL}}<a class="app-btn" href="{{.}}" target="_blank" rel="noopener">
       <svg class="icon" aria-hidden="true"><use href="#i-googleplay"/></svg>
       <span><small>Disponible en</small>Google Play</span></a>{{end}}
@@ -67,7 +69,6 @@
       <span><small>Descarga directa{{with $.AppAPKVersion}} · v{{.}}{{end}}</small>APK para Android</span></a>{{end}}
   </div>
 </div>
-{{end}}
 {{end}}
 
 {{/* "circles": decoración de círculos de la marca (CSS en site.css). */}}

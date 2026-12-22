@@ -115,10 +115,12 @@ func RemoveProfile(list []EQProfile, name string) []EQProfile {
 
 // Titles es de dónde sale el nombre de la canción que se envía a Icecast.
 type Titles struct {
-	Source   string `json:"source"`    // TitlesManual, TitlesJazler o TitlesFile
+	Source   string `json:"source"`    // TitlesManual, TitlesJazler, TitlesJazlerRemote o TitlesFile
 	File     string `json:"file"`      // archivo vigilado (Jazler: NowOnAir.xml; otro programa: un .txt)
 	IdleText string `json:"idle_text"` // texto cuando no suena una canción (cuñas, jingles); "" = no cambiar
 	Playlist string `json:"playlist"`  // última lista de canciones cargada
+	Remote   string `json:"remote"`    // TitlesJazlerRemote: dirección de Puente Jazler (http://IP:8765)
+	Pinned   string `json:"pinned"`    // TitlesJazlerRemote: fuente con prioridad fijada a mano ("" = automática)
 }
 
 // Fuentes del título.
@@ -126,6 +128,9 @@ const (
 	TitlesManual = "manual"
 	TitlesJazler = "jazler"
 	TitlesFile   = "file"
+	// TitlesJazlerRemote: Jazler está en otra PC y Puente Jazler publica su
+	// NowOnAir.xml en la red local (emisor/cmd/puente-jazler).
+	TitlesJazlerRemote = "jazler_red"
 )
 
 // JazlerNowOnAir es donde Jazler RadioStar 2 publica lo que suena (instalación por defecto).

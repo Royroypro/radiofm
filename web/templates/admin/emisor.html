@@ -1,0 +1,9 @@
+{{/* Emisión → Descargar Club25 Emisor. .Data: Emisor, Installer, PanelURL (ver partials/emisor.html) */}}
+{{define "content"}}
+<section class="box">
+  <h2>Club25 Emisor: el programa para enviar la señal en vivo</h2>
+  <p class="small muted">Programa de Windows 10/11 para transmitir la radio (y la TV) desde la PC de cada ciudad.
+    Funciona con el token de su frecuencia: sin token queda bloqueado.</p>
+  {{template "emisor-download" .Data}}
+</section>
+{{end}}

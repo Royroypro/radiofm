@@ -175,7 +175,8 @@
           <label class="wide">De dónde sale el nombre
             <select data-k="radio.titles.source">
               <option value="manual">A mano o desde una lista de canciones</option>
-              <option value="jazler">Jazler RadioStar 2 (automático)</option>
+              <option value="jazler">Jazler RadioStar 2 en esta PC (automático)</option>
+              <option value="jazler_red">Jazler en otra PC (Puente Jazler)</option>
               <option value="file">Archivo de texto de otro programa (automático)</option>
             </select>
           </label>
@@ -186,6 +187,16 @@
             <input data-k="radio.titles.file" spellcheck="false" placeholder="C:\Jazler RadioStar 2\Exports\NowOnAir.xml">
           </label>
           <label class="btn-cell title-file"><button class="btn ghost" id="detect-jazler" type="button">🔍 Buscar Jazler</button></label>
+          <label class="wide title-remote">Puentes Jazler, uno por línea (manda el último que entra al aire; el orden solo desempata)
+            <textarea data-k="radio.titles.remote" rows="3" spellcheck="false" placeholder="http://192.168.1.20:8765&#10;http://IP-del-otro-Jazler:8765"></textarea>
+          </label>
+          <label class="btn-cell title-remote"><button class="btn ghost" id="test-puente" type="button">🔌 Probar conexión</button></label>
+          <div class="wide title-remote prio-box">
+            <div class="prio-head"><span class="muted">Prioridad:</span>
+              <button class="btn mini" id="prio-auto" type="button" title="Manda el último Jazler que entró al aire">Automática</button>
+              <span id="prio-note" class="muted"></span></div>
+            <ol id="prio-list"></ol>
+          </div>
         </div>
         <div class="nowplaying"><span class="muted">Sonando ahora:</span> <b id="np-title">—</b> <span id="np-status" class="muted"></span></div>
         <div class="row title-manual">

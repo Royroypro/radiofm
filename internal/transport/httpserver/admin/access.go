@@ -33,7 +33,18 @@ func (h *Handler) renderAccess(w http.ResponseWriter, r *http.Request, tokenFor 
 		h.Views.Error(w, r, err)
 		return
 	}
+	latest, err := h.Emisor.Latest(ctx)
+	if err != nil {
+		h.Views.Error(w, r, err)
+		return
+	}
+	inst, err := h.Emisor.Installer(ctx)
+	if err != nil {
+		h.Views.Error(w, r, err)
+		return
+	}
 	h.Views.Render(w, r, http.StatusOK, "admin/access", "Tokens y claves", map[string]any{
+		"Emisor": latest, "Installer": inst, "PanelURL": h.Cfg.BaseURL,
 		"Stations": stations, "TokenFor": tokenFor, "NewToken": newToken, "APIBase": h.Cfg.BaseURL + "/api/studio",
 		"S": s, "Info": h.streamInfo(s), "TVPlanEnabled": h.License.Current().Limits.TVEnabled,
 	})

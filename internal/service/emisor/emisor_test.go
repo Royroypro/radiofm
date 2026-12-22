@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"log/slog"
 	"os"
 	"strings"
@@ -155,5 +156,46 @@ func TestConfigBackup(t *testing.T) {
 	}
 	if field(s.SaveConfig(1, bytes.Repeat([]byte(" "), emisor.MaxConfigBytes+1))) != "config" {
 		t.Fatal("demasiado grande debe rechazarse")
+	}
+}
+
+func TestInstaller(t *testing.T) {
+	ctx := context.Background()
+	s := newService(t)
+	if in, err := s.Installer(ctx); err != nil || in != nil {
+		t.Fatalf("sin instalador = %+v, %v", in, err)
+	}
+	if _, _, err := s.OpenInstaller(ctx); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("abrir sin instalador = %v", err)
+	}
+	for name, c := range map[string]struct {
+		version string
+		body    []byte
+		field   string
+	}{"versión": {"1.6", fakeExe(2048), "installer_version"}, "no exe": {"1.6.0", bytes.Repeat([]byte("x"), 4096), "installer"}} {
+		if _, err := s.PublishInstaller(ctx, actor, c.version, bytes.NewReader(c.body)); field(err) != c.field {
+			t.Errorf("%s: error %v, quería campo %s", name, err, c.field)
+		}
+	}
+	setup := fakeExe(4096)
+	if _, err := s.PublishInstaller(ctx, actor, "v1.6.0", bytes.NewReader(setup)); err != nil {
+		t.Fatal(err)
+	}
+	newer := fakeExe(5000)
+	in, err := s.PublishInstaller(ctx, actor, "1.6.1", bytes.NewReader(newer))
+	if err != nil || in.Version != "1.6.1" || in.Size != 5000 || len(in.SHA256) != 64 {
+		t.Fatalf("instalador = %+v, %v", in, err)
+	}
+	got, f, err := s.OpenInstaller(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(f)
+	f.Close()
+	if got.Version != "1.6.1" || !bytes.Equal(b, newer) {
+		t.Fatalf("abrir = %+v, %d bytes", got, len(b))
+	}
+	if emisor.InstallerFileName("1.6.1") != "Club25Emisor-Instalador-1.6.1.exe" {
+		t.Error("nombre del instalador")
 	}
 }

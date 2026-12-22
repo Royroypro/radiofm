@@ -21,6 +21,7 @@ import (
 	"context"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -205,6 +206,15 @@ func Redirect(w http.ResponseWriter, r *http.Request, to, kind, msg string) {
 		SetFlash(w, kind, msg)
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+// Download envía un archivo como descarga (con su nombre, sin caché y con
+// soporte de rangos para reanudar).
+func Download(w http.ResponseWriter, r *http.Request, name, contentType string, modtime time.Time, content io.ReadSeeker) {
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Cache-Control", "no-store")
+	http.ServeContent(w, r, name, modtime, content)
 }
 
 // ---------- errores ----------

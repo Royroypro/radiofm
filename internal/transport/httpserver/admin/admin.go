@@ -23,6 +23,7 @@ import (
 	"radioclub25/internal/platform/storage"
 	"radioclub25/internal/service/ads"
 	"radioclub25/internal/service/auth"
+	"radioclub25/internal/service/emisor"
 	"radioclub25/internal/service/frequencies"
 	"radioclub25/internal/service/license"
 	"radioclub25/internal/service/media"
@@ -43,6 +44,7 @@ type Handler struct {
 	Media       *media.Service
 	License     *license.Service
 	Studio      *studio.Service
+	Emisor      *emisor.Service
 	Store       *storage.Store
 	Cfg         config.Config
 	Log         *slog.Logger

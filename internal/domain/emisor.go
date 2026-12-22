@@ -43,6 +43,23 @@ type EmisorRelease struct {
 	CreatedBy string
 }
 
+// EmisorInstaller es el instalador de Windows vigente de Club25 Emisor: un solo
+// .exe con el programa, ffmpeg y los accesos directos (emisor/scripts/instalador.nsi).
+// Es lo que se descarga desde el panel para una PC nueva; la actualización
+// automática sigue usando el .exe de EmisorRelease. Se guarda en la tabla
+// settings con la clave EmisorInstallerKey (JSON); el archivo está en
+// DATA_DIR/emisor/instalador/.
+type EmisorInstaller struct {
+	Version   string    `json:"version"`
+	SHA256    string    `json:"sha256"`
+	Size      int64     `json:"size"`
+	CreatedAt time.Time `json:"created_at"`
+	CreatedBy string    `json:"created_by"`
+}
+
+// EmisorInstallerKey es la clave de EmisorInstaller en la tabla settings.
+const EmisorInstallerKey = "emisor_installer"
+
 // EmisorReleaseRepository persiste las versiones del emisor.
 type EmisorReleaseRepository interface {
 	Create(ctx context.Context, r *EmisorRelease) error

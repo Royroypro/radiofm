@@ -108,7 +108,8 @@ func TestStudioPanelAndAPI(t *testing.T) {
 	// config
 	code, body, _ := e.studioReq(http.MethodGet, "/api/studio/config", token, "")
 	if code != http.StatusOK || !strings.Contains(body, `"mount":"/radio"`) || !strings.Contains(body, `"timezone":"America/Lima"`) ||
-		!strings.Contains(body, `"mount":"/radio"`) || !strings.Contains(body, `"city":"Huacho"`) || strings.Contains(body, "fuente123") {
+		!strings.Contains(body, `"city":"Huacho"`) || !strings.Contains(body, `"password":"fuente123"`) ||
+		!strings.Contains(body, `"primary":true`) || !strings.Contains(body, `"srt_port":`) {
 		t.Fatalf("config = %d %s", code, body)
 	}
 

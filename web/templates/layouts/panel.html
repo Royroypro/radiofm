@@ -31,7 +31,8 @@
       <a href="/admin/frequencies" {{if hasPrefix .Path "/admin/frequencies"}}class="active"{{end}}>Frecuencias</a>
       <a href="/admin/programs" {{if hasPrefix .Path "/admin/programs"}}class="active"{{end}}>Programación</a>
       {{if isAdmin .User}}<a href="/admin/streams" {{if hasPrefix .Path "/admin/streams"}}class="active"{{end}}>Streams (radio y TV)</a>
-      <a href="/admin/studio" {{if hasPrefix .Path "/admin/studio"}}class="active"{{end}}>Monitoreo del estudio</a>{{end}}
+      <a href="/admin/studio" {{if hasPrefix .Path "/admin/studio"}}class="active"{{end}}>Monitoreo del estudio</a>
+      <a href="/admin/emisor" {{if hasPrefix .Path "/admin/emisor"}}class="active"{{end}}>Descargar Club25 Emisor</a>{{end}}
       <a href="/admin/control" {{if hasPrefix .Path "/admin/control"}}class="active"{{end}}>Control remoto</a>
 
       <p class="side-label">Publicidad</p>

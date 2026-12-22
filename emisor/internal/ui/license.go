@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 
 	"radioclub25/emisor/internal/config"
 	"radioclub25/emisor/internal/license"
+	"radioclub25/emisor/internal/panel"
 	"radioclub25/emisor/internal/runner"
 	"radioclub25/emisor/internal/secret"
 	"radioclub25/emisor/internal/updater"
@@ -231,6 +233,7 @@ func (a *App) Authenticate(base, token string) (license.State, error) {
 	a.mu.Lock()
 	c := a.cfg
 	a.mu.Unlock()
+	newToken := c.Panel.Token != token || c.Panel.URL != nb
 	c.Panel.URL, c.Panel.Token = nb, token
 	if err := a.saveConfigQuiet(c); err != nil {
 		return a.LicenseState(), err
@@ -239,7 +242,34 @@ func (a *App) Authenticate(base, token string) (license.State, error) {
 	if !st.Authenticated {
 		return st, errors.New(st.Reason)
 	}
+	a.importStation(newToken)
 	return st, nil
+}
+
+// importStation trae del panel todo lo de la estación del token (servidor, montaje,
+// usuario, contraseña, datos del stream y de la TV) y lo guarda. Con un token
+// nuevo también marca «Emitir» según el panel. Si falla, la autenticación sigue
+// valiendo: se avisa en el registro y se puede reintentar con «Traer datos del panel».
+func (a *App) importStation(newToken bool) {
+	if a.radio != nil && (a.radio.Running() || a.tv.Running()) {
+		newToken = false // al aire no se cambia qué se emite
+	}
+	a.mu.Lock()
+	c := a.cfg
+	a.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	res, err := panel.Import(ctx, &c, newToken)
+	if err != nil {
+		a.log("No se pudieron traer los datos de la estación: %v", err)
+		return
+	}
+	if err := a.saveConfigQuiet(c); err != nil {
+		a.log("No se pudieron guardar los datos de la estación: %v", err)
+		return
+	}
+	a.scheduleBackup()
+	a.log("Datos de la estación cargados (%s): %s", res.Station, strings.Join(res.Notes, " · "))
 }
 
 // LicenseState devuelve el estado de la licencia.

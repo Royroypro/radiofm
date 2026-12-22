@@ -42,7 +42,7 @@ func TestImport(t *testing.T) {
 
 	c := config.Defaults()
 	c.Panel = config.Panel{URL: srv.URL + "/", Token: "tok"}
-	res, err := Import(context.Background(), &c)
+	res, err := Import(context.Background(), &c, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +57,11 @@ func TestImport(t *testing.T) {
 	}
 
 	c.Panel.Token = "malo"
-	if _, err := Import(context.Background(), &c); err == nil || !strings.Contains(err.Error(), "token") {
+	if _, err := Import(context.Background(), &c, false); err == nil || !strings.Contains(err.Error(), "token") {
 		t.Fatalf("token malo: %v", err)
 	}
 	c.Panel.Token = ""
-	if _, err := Import(context.Background(), &c); err == nil {
+	if _, err := Import(context.Background(), &c, false); err == nil {
 		t.Fatal("sin token debe pedirlo")
 	}
 }
@@ -74,7 +74,7 @@ func TestImportExternalFrequencyKeepsServer(t *testing.T) {
 	c := config.Defaults()
 	c.Panel = config.Panel{URL: srv.URL, Token: "t"}
 	c.Radio.Password = "ya-estaba"
-	res, err := Import(context.Background(), &c)
+	res, err := Import(context.Background(), &c, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,5 +160,49 @@ func TestUpdateSong(t *testing.T) {
 	r.Codec = config.CodecOpus
 	if err := UpdateSong(context.Background(), r, "x"); err == nil {
 		t.Fatal("Opus no admite el título por /admin/metadata")
+	}
+}
+
+// Con el panel nuevo, el token trae todo: contraseña de fuente, datos del stream y
+// de la TV. Con setEmit marca «Emitir»: la TV solo en la frecuencia principal.
+func TestImportFullStation(t *testing.T) {
+	primary := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp := studioResponse("ingesta.example")
+		ice := resp["icecast"].(map[string]any)
+		ice["password"], ice["stream_name"], ice["description"] = "fuente123", "Radio Club 25 106.7 FM · BARRANCA", "La música que va contigo"
+		ice["website"], ice["genre"], ice["idle_title"] = "https://radio.example", "Variado", "Radio Club 25"
+		tv := resp["tv"].(map[string]any)
+		tv["srt_port"], tv["shared"], tv["primary"] = 8891, true, primary
+		json.NewEncoder(w).Encode(resp)
+	}))
+	defer srv.Close()
+
+	c := config.Defaults()
+	c.Panel = config.Panel{URL: srv.URL, Token: "t"}
+	c.Radio.Enabled, c.TV.Enabled = false, true
+	res, err := Import(context.Background(), &c, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Radio.Password != "fuente123" || c.Radio.StreamName != "Radio Club 25 106.7 FM · BARRANCA" ||
+		c.Radio.Description != "La música que va contigo" || c.Radio.Website != "https://radio.example" ||
+		c.Radio.Titles.IdleText == "" || c.TV.SRTPort != 8891 {
+		t.Fatalf("radio/tv: %+v / %+v", c.Radio, c.TV)
+	}
+	notes := strings.Join(res.Notes, "|")
+	if !c.Radio.Enabled || c.TV.Enabled || strings.Contains(notes, "Falta la contraseña") || !strings.Contains(notes, "un solo canal") {
+		t.Fatalf("emitir radio=%v tv=%v, notas %s", c.Radio.Enabled, c.TV.Enabled, notes)
+	}
+
+	primary = true
+	c.TV.Enabled = false
+	if _, err := Import(context.Background(), &c, true); err != nil || !c.TV.Enabled {
+		t.Fatalf("la principal debe marcar la TV: %v %v", c.TV.Enabled, err)
+	}
+	// «Traer datos del panel» (sin setEmit) no cambia lo que se emite.
+	c.TV.Enabled = false
+	if _, err := Import(context.Background(), &c, false); err != nil || c.TV.Enabled {
+		t.Fatalf("sin setEmit no debe tocar «Emitir»: %v %v", c.TV.Enabled, err)
 	}
 }

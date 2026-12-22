@@ -122,7 +122,7 @@ func TestPanelsRequireLoginAndRoles(t *testing.T) {
 	e.login("super@test.pe", "supersecreta")
 	pages := []string{"/admin", "/admin/ads", "/admin/ads/new", "/admin/stats", "/admin/programs", "/admin/programs/new",
 		"/admin/settings/brand", "/admin/settings/contact", "/admin/settings/app", "/admin/settings/ads",
-		"/admin/streams", "/admin/studio", "/admin/access", "/admin/users", "/admin/users/new", "/admin/password",
+		"/admin/streams", "/admin/studio", "/admin/emisor", "/admin/access", "/admin/users", "/admin/users/new", "/admin/password",
 		"/superadmin", "/superadmin/client", "/superadmin/plans", "/superadmin/plans/new", "/superadmin/contracts",
 		"/superadmin/contracts/new", "/superadmin/payments", "/superadmin/payments/new", "/superadmin/license", "/superadmin/audit", "/superadmin/emisor"}
 	for _, p := range pages {

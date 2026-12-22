@@ -1,4 +1,5 @@
-{{/* Club25 Emisor. .Data: Provider, Default domain.ProviderInfo; Releases []domain.EmisorRelease; Configs; MaxMB */}}
+{{/* Club25 Emisor. .Data: Provider, Default domain.ProviderInfo; Releases []domain.EmisorRelease; Configs; MaxMB;
+     Installer *domain.EmisorInstaller (o nil); InstallerMaxMB */}}
 {{define "content"}}
 {{$d := .Data}}
 <div class="grid grid-2">
@@ -34,9 +35,35 @@
   </form>
 </div>
 
+<form class="box form" method="post" action="/superadmin/emisor/installer" enctype="multipart/form-data">
+  {{template "csrf" .}}
+  <h2>Instalador para PC nuevas</h2>
+  <p class="small muted">Un solo archivo con el programa, <code>ffmpeg.exe</code> y los accesos directos: es lo que descargan
+    los administradores en Admin → Tokens y claves. Se arma con <code>emisor/scripts/instalador.sh</code>
+    (ver <code>emisor/README.md</code>). Puede traer una versión anterior a la vigente: el programa se actualiza solo.</p>
+  {{with $d.Installer}}
+  <p><a class="btn" href="/superadmin/emisor/installer/download" download>Descargar el instalador {{.Version}}</a>
+    <span class="small muted">{{bytesMB .Size}} MB · {{datetime .CreatedAt}}{{with .CreatedBy}} · {{.}}{{end}} · SHA-256 <code>{{printf "%.16s" .SHA256}}…</code></span></p>
+  {{else}}
+  <div class="alert alert-warn">Todavía no hay instalador: los administradores descargan solo el .exe y tienen que
+    conseguir <code>ffmpeg.exe</code> aparte.</div>
+  {{end}}
+  <div class="grid grid-2">
+    <label class="{{if .FieldError "installer_version"}}has-error{{end}}">Versión del programa que trae
+      <input type="text" name="installer_version" required maxlength="12" placeholder="1.6.0" pattern="v?\d+\.\d+\.\d+" style="max-width:160px">
+      {{with .FieldError "installer_version"}}<span class="err">{{.}}</span>{{end}}</label>
+    <label class="{{if .FieldError "installer"}}has-error{{end}}">Instalador .exe (hasta {{$d.InstallerMaxMB}} MB)
+      <input type="file" name="installer" accept=".exe" required>
+      {{with .FieldError "installer"}}<span class="err">{{.}}</span>{{end}}</label>
+  </div>
+  <div class="form-actions"><button class="btn" type="submit">{{if $d.Installer}}Reemplazar instalador{{else}}Subir instalador{{end}}</button></div>
+</form>
+
 <section class="box">
   <h2>Versiones publicadas</h2>
   {{if $d.Releases}}
+  <p><a class="btn btn-ghost" href="/superadmin/emisor/download" download>Descargar el .exe vigente ({{(index $d.Releases 0).Version}})</a>
+    <span class="small muted">Solo el programa, sin ffmpeg (es lo que usa la actualización automática).</span></p>
   <div class="table-wrap"><table>
     <thead><tr><th>Versión</th><th>Publicada</th><th>Tamaño</th><th>SHA-256</th><th>Novedades</th><th></th></tr></thead>
     <tbody>

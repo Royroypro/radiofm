@@ -109,9 +109,31 @@ versión: el pie de todas las páginas muestra «Descarga la app» con el botón
 de descarga directa del APK. Sin ninguno de los dos no se muestra nada; para quitar el botón del
 APK, borre su enlace y guarde. Suba siempre el APK **de release firmado**.
 
+### App instalable desde la web (sin Google Play)
+La web muestra siempre el botón **Instalar app** (arriba y en el pie). Instala la página como una
+aplicación con su icono y su propia ventana (PWA): en Chrome y Edge abre el diálogo del navegador;
+en iPhone y otros navegadores muestra los pasos. Toma nombre, eslogan y colores de **Marca e
+identidad**. No necesita Google Play ni un APK, y cada cambio de la web le llega sola.
+En teléfonos sale además una franja fija bajo la cabecera con el botón **Instalar**; el oyente puede
+cerrarla y no vuelve a verla en 7 días.
+
+El **botón flotante de WhatsApp** usa el número de **Contacto y redes**; si se deja vacío, no aparece.
+
 ## Emisión → Streams (radio y TV) (administrador)
 Datos para configurar la PC emisora y OBS (ver `docs/streaming.md`), estado de las señales y
 mostrar u ocultar la radio o la TV en la web.
+- **Radio por frecuencia**: cada ciudad con **su punto de montaje** (`/radio`, `/radio-barranca`…),
+  si está en vivo, oyentes, lo que suena, qué programa le da señal y su URL para oyentes. Servidor,
+  puerto, usuario y contraseña son los mismos para todas.
+- La **TV es un solo canal** para todas las frecuencias: se envía desde una sola PC.
+- **Conflictos**: si una PC emite la radio al montaje de otra ciudad, o dos PC mandan la TV a la vez,
+  sale un aviso rojo aquí, en el inicio del panel y en Monitoreo del estudio. Se arregla con el token
+  de la frecuencia correcta y «Traer datos del panel» en esa PC.
+
+## Emisión → Descargar Club25 Emisor (administrador)
+El instalador del programa para emitir desde la PC de cada ciudad (trae ffmpeg) y los pasos: token de
+la frecuencia → instalar → pegar la dirección del panel y el token. El programa carga solo el
+servidor, el montaje de esa ciudad, el usuario, la contraseña y los datos de la TV.
 
 ## Emisión → Monitoreo del estudio (administrador)
 Una PC por frecuencia: conexión, versión, modo, lo que suena, automatización, emisión a la web,
@@ -124,6 +146,11 @@ Todo lo que permite conectarse a la emisión desde fuera del panel:
   al anterior (por ejemplo, si cambia de PC).
 - **Publicación de la TV (OBS)**: usuario y clave nueva.
 - **Fuente de la radio (Icecast)**: usuario y contraseña (se define en el servidor).
+- **Club25 Emisor**: acceso a **Emisión → Descargar Club25 Emisor** (también en el menú), con el
+  botón *Descargar el instalador de Club25 Emisor* para la PC de una ciudad nueva. Es un solo archivo con el programa y `ffmpeg.exe`: se instala con Siguiente → Siguiente,
+  sin permisos de administrador, y deja un acceso directo en el escritorio. Luego se conecta con la
+  dirección del panel y el token de esa frecuencia. Si el superadmin todavía no subió un instalador,
+  el botón descarga solo el `.exe` y hay que poner `ffmpeg.exe` en la misma carpeta.
 
 ## Accesos y seguridad → Usuarios (administrador)
 Crear administradores y editores, desactivarlos o cambiar su contraseña.

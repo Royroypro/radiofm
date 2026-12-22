@@ -1,0 +1,26 @@
+{{/* App instalable (PWA): etiquetas del <head> y botón «Instalar app». Ver web/static/js/pwa.js. */}}
+{{define "pwahead"}}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/pwa/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{.Site.SiteName}}">
+  <link rel="stylesheet" href="/static/css/pwa.css?v=2">
+{{end}}
+{{define "pwabutton"}}<button class="pwa-nav-btn" type="button" data-pwa-install>
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM5 19h14v2H5v-2Z"/></svg>Instalar app</button>{{end}}
+
+{{/* Franja «Instala la app», solo en teléfonos (pwa.css). Empieza oculta: pwa.js la muestra
+     si no se abrió ya como app y el oyente no la cerró en los últimos 7 días. */}}
+{{define "pwastrip"}}<div class="pwa-strip" data-pwa-strip hidden>
+  <img src="/static/img/pwa/icon-192.png" alt="" width="34" height="34">
+  <span><strong>{{.Site.SiteName}}</strong><small>App gratis</small></span>
+  <button class="pwa-strip-btn" type="button" data-pwa-install>Instalar</button>
+  <button class="pwa-strip-close" type="button" data-pwa-strip-close aria-label="Cerrar">×</button>
+</div>{{end}}
+
+{{/* Botón flotante de WhatsApp. Recibe domain.SiteSettings; usa el número de Admin →
+     Contacto y redes y no se muestra si está vacío. */}}
+{{define "whatsappfloat"}}{{with .WhatsApp}}<a class="wa-float" href="{{whatsappURL .}}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" title="Escríbenos por WhatsApp">
+  <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"/></svg>
+</a>{{end}}{{end}}

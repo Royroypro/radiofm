@@ -27,13 +27,15 @@ const studioOnline = 3 * time.Minute
 
 // StudioStation es una frecuencia con el estado de su PC del estudio.
 type StudioStation struct {
-	Freq    domain.Frequency
-	State   *domain.StudioState
-	Online  bool
-	Ingest  string // servidor:puerto/montaje al que envía su audio ("" si es externo)
-	Report  domain.StudioReport
-	Alarms  []domain.Alarm
-	Backups []string // copias de la base de la PC guardadas en el servidor
+	Freq   domain.Frequency
+	State  *domain.StudioState
+	Online bool
+	Ingest string // servidor:puerto/montaje al que envía su audio ("" si es externo)
+	Report domain.StudioReport
+	Alarms []domain.Alarm
+	// Conflicts son las alarmas de choque con otra frecuencia (montaje ajeno, dos TV); también están en Alarms.
+	Conflicts []domain.Alarm
+	Backups   []string // copias de la base de la PC guardadas en el servidor
 
 	// Club25 Emisor (mismo token): si da señal y qué emite.
 	EmisorOnline bool
@@ -58,15 +60,33 @@ func (h *Handler) studioAlarms(ctx context.Context) []StudioAlarms {
 		return nil
 	}
 	now := time.Now()
+	conflicts := signalConflicts(freqs, states, now)
 	var out []StudioAlarms
 	for _, f := range freqs {
+		var al []domain.Alarm
 		if st := states[f.ID]; st != nil {
-			if al := st.Alarms(now, studioOnline); len(al) > 0 {
-				out = append(out, StudioAlarms{Freq: f, Alarms: al})
-			}
+			al = st.Alarms(now, studioOnline)
+		}
+		al = append(conflicts[f.ID], al...)
+		if len(al) > 0 {
+			out = append(out, StudioAlarms{Freq: f, Alarms: al})
 		}
 	}
 	return out
+}
+
+// signalConflicts busca PC que pisan la señal de otra frecuencia (montaje ajeno o
+// dos TV a la vez).
+func signalConflicts(freqs []domain.Frequency, states map[int64]*domain.StudioState, now time.Time) map[int64][]domain.Alarm {
+	sig := make([]domain.StationSignal, 0, len(freqs))
+	for _, f := range freqs {
+		s := domain.StationSignal{FrequencyID: f.ID, City: f.City, State: states[f.ID]}
+		if !f.IsExternal() {
+			s.Mount = f.Mount
+		}
+		sig = append(sig, s)
+	}
+	return domain.SignalConflicts(sig, now, studioOnline)
 }
 
 // StudioPage muestra el estado de la PC de cada frecuencia: GET /admin/studio
@@ -92,6 +112,7 @@ func (h *Handler) studioStations(r *http.Request) ([]StudioStation, error) {
 		return nil, err
 	}
 	now := time.Now()
+	conflicts := signalConflicts(freqs, states, now)
 	list := make([]StudioStation, 0, len(freqs))
 	for _, f := range freqs {
 		st := states[f.ID]
@@ -99,7 +120,8 @@ func (h *Handler) studioStations(r *http.Request) ([]StudioStation, error) {
 			st = &domain.StudioState{FrequencyID: f.ID, EncoderJSON: "{}"}
 		}
 		s := StudioStation{Freq: f, State: st, Online: st.Online(now, studioOnline), Report: st.Report(),
-			Alarms: st.Alarms(now, studioOnline), Backups: studio.Backups(h.Cfg.StudioBackupsDir(), f.ID),
+			Alarms: append(conflicts[f.ID], st.Alarms(now, studioOnline)...), Backups: studio.Backups(h.Cfg.StudioBackupsDir(), f.ID),
+			Conflicts:    conflicts[f.ID],
 			EmisorOnline: st.EmisorOnline(now, studioOnline), Emisor: st.EmisorReport(), Sources: st.SignalSources(now, studioOnline)}
 		if !f.IsExternal() {
 			s.Ingest = fmt.Sprintf("%s:%d%s", h.Cfg.IngestHost, h.Cfg.IcecastPublicPt, f.Mount)

@@ -115,8 +115,12 @@ Handlers en `internal/transport/httpserver/studioapi`, lógica en `internal/serv
               "slogan": "La música que va contigo",
               "timezone": "America/Lima", "latitude": -11.1067, "longitude": -77.605},
   "icecast": {"host": "radioclub25peru.com", "port": 8010, "mount": "/radio-barranca",
-              "user": "source", "radio_enabled": true, "source": "local"},
-  "tv": {"enabled": true, "url": "rtmp://radioclub25peru.com:1935/tv", "user": "emisora", "pass": "…"},
+              "user": "source", "password": "…", "radio_enabled": true, "source": "local",
+              "stream_name": "Radio Club 25 103.2 FM · Barranca", "description": "La música que va contigo",
+              "website": "https://radioclub25peru.com", "genre": "Variado", "idle_title": "Radio Club 25"},
+  "tv": {"enabled": true, "url": "rtmp://radioclub25peru.com:1935/tv", "user": "emisora", "pass": "…",
+         "host": "radioclub25peru.com", "rtmp_port": 1935, "srt_port": 8890, "path": "tv",
+         "shared": true, "primary": false},
   "server_time": "2026-11-08T17:00:00Z"
 }
 ```
@@ -124,7 +128,13 @@ Handlers en `internal/transport/httpserver/studioapi`, lógica en `internal/serv
 todas las activas en orden. Si el audio de esa frecuencia sale de un servidor externo
 (`icecast.source = "external"`), `host` y `mount` van vacíos y la PC conserva el servidor que tenga
 configurado.
-La contraseña de fuente **no** se envía: se escribe una vez en la PC (que la guarda cifrada).
+`icecast.password` es la contraseña de fuente (vacía si la frecuencia es externa): se envía solo por
+HTTPS y con el token de esa frecuencia, para que la PC quede lista sin escribir nada; Club25 Emisor la
+guarda cifrada (DPAPI). `stream_name`, `description`, `website` y `genre` son los datos que ven los
+reproductores; `idle_title` es el texto para cuñas y pausas.
+`tv.shared` = la TV es un solo canal para todas las frecuencias; `tv.primary` = esta es la frecuencia
+principal (la primera activa), la única que debería enviarla. Club25 Emisor marca «Emitir» de la TV
+solo si `primary` es true.
 `tv` es para el modo TV del Estudio: la dirección RTMP de publicación y el usuario y la clave de
 Ajustes → Streams. Esta clave **sí** se envía (solo por HTTPS y con el token de estudio), para que no
 haya que copiarla en cada PC; la PC la guarda cifrada y la renueva si cambia en el panel.

@@ -2,10 +2,12 @@
 // los datos copiados del panel.
 //
 // Tres formas de cargar los datos (además de los valores por defecto):
-//   - Import: GET /api/studio/config con el token de Admin → Estudio (PC), el
-//     mismo que usa Club25 Estudio. Trae servidor, puerto y montaje de Icecast
-//     y la URL, usuario y clave de la TV. La contraseña de fuente de Icecast NO
-//     viene por diseño (docs/api.md): se escribe una vez y se guarda cifrada.
+//   - Import: GET /api/studio/config con el token de la frecuencia (Admin →
+//     Tokens y claves), el mismo que usa Club25 Estudio. Trae todo lo de esa
+//     estación: servidor, puerto, SU montaje, usuario y contraseña de fuente de
+//     Icecast, nombre/descripción/web del stream, texto para cuñas y pausas, y
+//     servidor, puertos, ruta, usuario y clave de la TV. Se llama sola al pegar
+//     el token (Authenticate) y con «Traer datos del panel».
 //   - ParsePasted: pegar el texto de Admin → Streams y emisión (URL RTMP
 //     completa, URL SRT, icecast://…).
 //   - UpdateSong: además envía el título de la canción a Icecast, como BUTT.
@@ -43,14 +45,23 @@ type studioConfig struct {
 		Port         int    `json:"port"`
 		Mount        string `json:"mount"`
 		User         string `json:"user"`
+		Password     string `json:"password"` // panel 2026-12+; "" en paneles anteriores o frecuencia externa
 		RadioEnabled bool   `json:"radio_enabled"`
 		Source       string `json:"source"`
+		StreamName   string `json:"stream_name"`
+		Description  string `json:"description"`
+		Website      string `json:"website"`
+		Genre        string `json:"genre"`
+		IdleTitle    string `json:"idle_title"`
 	} `json:"icecast"`
 	TV struct {
 		Enabled bool   `json:"enabled"`
 		URL     string `json:"url"`
 		User    string `json:"user"`
 		Pass    string `json:"pass"`
+		SRTPort int    `json:"srt_port"`
+		Shared  bool   `json:"shared"`  // un solo canal de TV para todas las frecuencias
+		Primary bool   `json:"primary"` // esta frecuencia es la que debería enviarla
 	} `json:"tv"`
 }
 
@@ -62,8 +73,10 @@ type ImportResult struct {
 	TVEnabled    bool     `json:"tv_enabled"`
 }
 
-// Import pide los datos al panel y los aplica sobre c. No toca la contraseña de Icecast.
-func Import(ctx context.Context, c *config.Config) (ImportResult, error) {
+// Import pide los datos al panel y los aplica sobre c. Con setEmit (la primera vez
+// que se pega un token) también marca «Emitir»: la radio si está activa en el
+// panel y la TV solo si esta frecuencia es la que la envía (la TV es un solo canal).
+func Import(ctx context.Context, c *config.Config, setEmit bool) (ImportResult, error) {
 	base := strings.TrimRight(strings.TrimSpace(c.Panel.URL), "/")
 	if base == "" || c.Panel.Token == "" {
 		return ImportResult{}, errors.New("Escriba la dirección de la web y el token de Admin → Estudio (PC).")
@@ -100,17 +113,41 @@ func Import(ctx context.Context, c *config.Config) (ImportResult, error) {
 	res := ImportResult{Station: strings.TrimSpace(sc.Station.Name + " " + sc.Station.Frequency),
 		RadioEnabled: sc.Icecast.RadioEnabled, TVEnabled: sc.TV.Enabled}
 
-	if sc.Icecast.Host != "" {
-		c.Radio.Host, c.Radio.Port, c.Radio.Mount = sc.Icecast.Host, sc.Icecast.Port, sc.Icecast.Mount
-		if sc.Icecast.User != "" {
-			c.Radio.User = sc.Icecast.User
+	ice := sc.Icecast
+	if ice.Host != "" {
+		c.Radio.Host, c.Radio.Port, c.Radio.Mount = ice.Host, ice.Port, ice.Mount
+		if ice.User != "" {
+			c.Radio.User = ice.User
 		}
-		res.Notes = append(res.Notes, fmt.Sprintf("Radio: %s:%d%s", c.Radio.Host, c.Radio.Port, c.Radio.Mount))
+		note := fmt.Sprintf("Radio: %s:%d%s, usuario %s", c.Radio.Host, c.Radio.Port, c.Radio.Mount, c.Radio.User)
+		if ice.Password != "" {
+			c.Radio.Password = ice.Password
+			note += ", contraseña cargada"
+		}
+		res.Notes = append(res.Notes, note)
 	} else {
 		res.Notes = append(res.Notes, "Esta frecuencia sale de un servidor externo: se conserva el servidor de radio actual.")
 	}
+	if ice.StreamName != "" {
+		c.Radio.StreamName = ice.StreamName
+	}
+	if ice.Description != "" {
+		c.Radio.Description = ice.Description
+	}
+	if ice.Website != "" {
+		c.Radio.Website = ice.Website
+	}
+	if ice.Genre != "" && c.Radio.Genre == "" {
+		c.Radio.Genre = ice.Genre
+	}
+	if ice.IdleTitle != "" && c.Radio.Titles.IdleText == "" {
+		c.Radio.Titles.IdleText = ice.IdleTitle
+	}
+	if ice.StreamName != "" {
+		res.Notes = append(res.Notes, "Datos del stream: "+ice.StreamName)
+	}
 	if c.Radio.Password == "" {
-		res.Notes = append(res.Notes, "Falta la contraseña de fuente de Icecast: la web no la envía; cópiela de Admin → Streams y emisión.")
+		res.Notes = append(res.Notes, "Falta la contraseña de fuente de Icecast: cópiela de Admin → Streams (radio y TV).")
 	}
 	if !sc.Icecast.RadioEnabled {
 		res.Notes = append(res.Notes, "Aviso: la radio está desactivada en el panel; Icecast rechazará la emisión.")
@@ -125,7 +162,18 @@ func Import(ctx context.Context, c *config.Config) (ImportResult, error) {
 		if sc.TV.Pass != "" {
 			c.TV.Password = sc.TV.Pass
 		}
+		if sc.TV.SRTPort > 0 {
+			c.TV.SRTPort = sc.TV.SRTPort
+		}
 		res.Notes = append(res.Notes, fmt.Sprintf("TV: %s (usuario %s, clave cargada)", sc.TV.URL, c.TV.User))
+	}
+	tvHere := sc.TV.Enabled && (sc.TV.Primary || !sc.TV.Shared)
+	if sc.TV.Shared && !sc.TV.Primary {
+		res.Notes = append(res.Notes, "La TV es un solo canal para todas las frecuencias y la envía la principal: en esta PC deje «Emitir» de la TV desmarcado.")
+	}
+	if setEmit {
+		c.Radio.Enabled = ice.RadioEnabled && c.Radio.Host != ""
+		c.TV.Enabled = tvHere
 	}
 	if !sc.TV.Enabled {
 		res.Notes = append(res.Notes, "Aviso: la TV está desactivada en el panel; MediaMTX rechazará la emisión.")

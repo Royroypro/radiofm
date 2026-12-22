@@ -180,7 +180,8 @@ func TestStations(t *testing.T) {
 	}
 	tok := page[i : i+len("c25s_")+64]
 	if _, cfg, _ := e.studioReq(http.MethodGet, "/api/studio/config", tok, ""); !strings.Contains(cfg, `"mount":"/radio-barranca"`) ||
-		!strings.Contains(cfg, `"city":"Barranca"`) {
+		!strings.Contains(cfg, `"city":"Barranca"`) || !strings.Contains(cfg, `"password":"fuente123"`) ||
+		!strings.Contains(cfg, `"primary":false`) || !strings.Contains(cfg, "· Barranca") {
 		t.Fatalf("config de Barranca = %s", cfg)
 	}
 	if _, spots, _ := e.studioReq(http.MethodGet, "/api/studio/spots", tok, ""); strings.Contains(spots, "Solo Huacho") ||
@@ -203,7 +204,7 @@ func TestStations(t *testing.T) {
 	// la PC de Huaral (servidor externo) no recibe nuestro Icecast
 	code, page = e.post("/admin/studio/3/token", url.Values{})
 	i = strings.Index(page, "c25s_")
-	if _, cfg, _ := e.studioReq(http.MethodGet, "/api/studio/config", page[i:i+len("c25s_")+64], ""); !strings.Contains(cfg, `"host":""`) {
+	if _, cfg, _ := e.studioReq(http.MethodGet, "/api/studio/config", page[i:i+len("c25s_")+64], ""); !strings.Contains(cfg, `"host":""`) || strings.Contains(cfg, "fuente123") {
 		t.Fatalf("config de Huaral (externo) = %s", cfg)
 	}
 }

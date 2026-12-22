@@ -35,7 +35,7 @@ import (
 //
 // Es variable para poder fijarla al compilar:
 // -ldflags "-X radioclub25/emisor/internal/ui.Version=1.5.1"
-var Version = "1.5.0"
+var Version = "1.6.7"
 
 // App es el objeto que ve el frontend.
 type App struct {
@@ -323,7 +323,8 @@ func (a *App) saveConfigQuiet(c config.Config) error {
 	c.Normalize()
 	a.mu.Lock()
 	titlesChanged := a.cfg.Radio.Titles.Source != c.Radio.Titles.Source || a.cfg.Radio.Titles.File != c.Radio.Titles.File ||
-		a.cfg.Radio.Titles.IdleText != c.Radio.Titles.IdleText
+		a.cfg.Radio.Titles.IdleText != c.Radio.Titles.IdleText || a.cfg.Radio.Titles.Remote != c.Radio.Titles.Remote ||
+		a.cfg.Radio.Titles.Pinned != c.Radio.Titles.Pinned
 	a.cfg = c
 	path := a.cfgPath
 	a.mu.Unlock()
@@ -357,7 +358,7 @@ func (a *App) ResetDefaults() config.Config {
 func (a *App) ImportFromPanel(c config.Config) (map[string]any, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	res, err := panel.Import(ctx, &c)
+	res, err := panel.Import(ctx, &c, false)
 	if err != nil {
 		return nil, err
 	}

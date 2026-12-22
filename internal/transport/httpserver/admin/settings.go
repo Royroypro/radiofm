@@ -8,6 +8,7 @@ import (
 
 	"radioclub25/internal/domain"
 	"radioclub25/internal/platform/storage"
+	"radioclub25/internal/service/media"
 	"radioclub25/internal/service/settings"
 	"radioclub25/internal/transport/httpserver/form"
 	"radioclub25/internal/transport/httpserver/middleware"
@@ -222,6 +223,58 @@ func (h *Handler) streamInfo(s domain.SiteSettings) StreamInfo {
 	}
 }
 
+// StreamStation es una frecuencia en Streams: su montaje, su estado al aire y
+// qué PC le da señal.
+type StreamStation struct {
+	Freq      domain.Frequency
+	Mount     string // "" si es externa
+	ListenURL string // dirección pública para los oyentes
+	Online    bool
+	Listeners int
+	Title     string
+	Sources   []string // Club25 Estudio, Club25 Emisor
+	TVActive  bool     // su PC manda la TV ahora
+	Alarms    []domain.Alarm
+}
+
+// streamStations arma el estado de emisión de cada frecuencia (con los conflictos).
+func (h *Handler) streamStations(r *http.Request, st media.Status) []StreamStation {
+	list, err := h.studioStations(r)
+	if err != nil {
+		return nil
+	}
+	out := make([]StreamStation, 0, len(list))
+	for _, s := range list {
+		f := s.Freq
+		x := StreamStation{Freq: f, Sources: s.Sources, ListenURL: f.ListenURL()}
+		if !f.IsExternal() {
+			x.Mount = f.Mount
+			x.ListenURL = h.Cfg.BaseURL + f.Mount
+			if m, ok := st.Mounts[f.Mount]; ok {
+				x.Online, x.Listeners, x.Title = m.Online, m.Listeners, m.Title
+			}
+		}
+		switch s.Emisor.TV.State {
+		case "en_vivo", "conectando", "reconectando":
+			x.TVActive = s.EmisorOnline
+		}
+		if s.Online && s.Report.TV.Connected {
+			x.TVActive = true
+		}
+		x.Alarms = s.Conflicts
+		out = append(out, x)
+	}
+	return out
+}
+
+func (h *Handler) streamsData(r *http.Request, s domain.SiteSettings) map[string]any {
+	st := h.Media.Status(r.Context())
+	return map[string]any{
+		"S": s, "Info": h.streamInfo(s), "Status": st, "Stations": h.streamStations(r, st),
+		"TVPlanEnabled": h.License.Current().Limits.TVEnabled,
+	}
+}
+
 // Streams muestra el estado y la configuración de emisión: GET /admin/streams
 func (h *Handler) Streams(w http.ResponseWriter, r *http.Request) {
 	s, err := h.Settings.Get(r.Context())
@@ -229,10 +282,7 @@ func (h *Handler) Streams(w http.ResponseWriter, r *http.Request) {
 		h.Views.Error(w, r, err)
 		return
 	}
-	h.Views.Render(w, r, http.StatusOK, "admin/streams", "Streams (radio y TV)", map[string]any{
-		"S": s, "Info": h.streamInfo(s), "Status": h.Media.Status(r.Context()),
-		"TVPlanEnabled": h.License.Current().Limits.TVEnabled,
-	})
+	h.Views.Render(w, r, http.StatusOK, "admin/streams", "Streams (radio y TV)", h.streamsData(r, s))
 }
 
 // StreamsSave guarda los ajustes de streams: POST /admin/streams
@@ -252,10 +302,7 @@ func (h *Handler) StreamsSave(w http.ResponseWriter, r *http.Request) {
 		s.TVPublishPass = settings.RandomKey()
 	}
 	if err := h.Settings.Update(ctx, middleware.ActorFrom(r), s); err != nil {
-		h.formError(w, r, "admin/streams", "Streams (radio y TV)", map[string]any{
-			"S": s, "Info": h.streamInfo(s), "Status": h.Media.Status(ctx),
-			"TVPlanEnabled": h.License.Current().Limits.TVEnabled,
-		}, err)
+		h.formError(w, r, "admin/streams", "Streams (radio y TV)", h.streamsData(r, s), err)
 		return
 	}
 	msg := "Ajustes de emisión guardados."

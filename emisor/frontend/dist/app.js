@@ -286,6 +286,18 @@ function bindInputs() {
     api.ResetDefaults().then((c) => { cfg = c; render(); scheduleSave(); markPending("radio.*"); markPending("tv.*"); showOk("Valores por defecto restablecidos."); }));
 }
 
+// Al autenticar, el programa trae solo los datos de la estación del token (servidor,
+// montaje, usuario, contraseña, stream, TV): se vuelve a leer la configuración.
+function reloadStationData(msg) {
+  api.GetState().then((s) => {
+    cfg = s.config; render();
+    const r = cfg.radio;
+    const pass = r.password ? "contraseña cargada" : "falta la contraseña (Radio → Stream)";
+    showOk(`${msg}\nDatos de la estación cargados:\n• Radio: ${r.host}:${r.port}${r.mount} · usuario ${r.user} · ${pass}` +
+      (cfg.tv.enabled ? "\n• TV: marcada para emitir" : "\n• TV: sin marcar (la TV es un solo canal y la envía la frecuencia principal)"));
+  }).catch(() => showOk(msg));
+}
+
 function showTab(name) {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   $$(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + name));
@@ -486,7 +498,7 @@ function demoBackend() {
         radio: { enabled: true, host: "radioclub25peru.com", port: 8010, mount: "/radio", user: "source", password: "",
           codec: "mp3", bitrate_kbps: 128, sample_rate: 44100, channels: 2, input: { kind: "dshow", name: "Micrófono (USB)" },
           gain_db: 0, eq: { enabled: true, preset: "Radio FM", gains: [3, 2.5, 1.5, 0, -0.5, 0, 1, 2, 3, 3.5] },
-          titles: { source: "jazler", file: "C:\\Jazler RadioStar 2\\Exports\\NowOnAir.xml", idle_text: "Radio Club 25", playlist: "" },
+          titles: { source: "jazler", file: "C:\\Jazler RadioStar 2\\Exports\\NowOnAir.xml", idle_text: "Radio Club 25", playlist: "", remote: "", pinned: "" },
           stream_name: "Radio Club 25", genre: "Variado", description: "En vivo desde Huacho", website: "https://radioclub25peru.com" },
         tv: { enabled: false, protocol: "rtmp", host: "radioclub25peru.com", rtmp_port: 1935, srt_port: 8890, path: "tv",
           user: "emisora", password: "", video: { kind: "screen", name: "" }, audio: { kind: "none", name: "" },
@@ -522,7 +534,7 @@ function demoBackend() {
     CheckLicense: async () => ({ authenticated: false, reason: "Demostración", provider: { phone: "9488933154", url: "https://sehuacho.com/radio" } }),
     OpenURL: async () => {}, RestoreConfig: async () => { throw "Demostración."; }, ApplyUpdate: async () => { throw "Demostración."; }, SaveEQProfile: async () => [], DeleteEQProfile: async () => [],
     LoadPlaylist: async () => ({ path: "D:\\Listas\\Sabado.m3u", titles: ["Grupo 5 - Motor y motivo", "Agua Marina - Paloma ajena", "Corazón Serrano - Mía"] }),
-    LastPlaylist: async () => ({ path: "", titles: [] }), DetectJazler: async () => "C:\\Jazler RadioStar 2\\Exports\\NowOnAir.xml", Apply: async (w) => st[w].state !== "detenido", SetEnhance: async () => {}, ImportFromPanel: async () => { throw "Demostración: sin conexión."; },
+    LastPlaylist: async () => ({ path: "", titles: [] }), DetectJazler: async () => "C:\\Jazler RadioStar 2\\Exports\\NowOnAir.xml", TestPuente: async (u) => "Demostración: conectado con " + (u || "http://192.168.1.20:8765") + ". Sonando: Grupo 5 - Motor y motivo", Apply: async (w) => st[w].state !== "detenido", SetEnhance: async () => {}, ImportFromPanel: async () => { throw "Demostración: sin conexión."; },
     ParsePasted: async () => { throw "Demostración."; }, ResetDefaults: async () => c,
   };
 }
@@ -669,14 +681,61 @@ let plIndex = -1;
 
 function renderTitles() {
   const src = cfg.radio.titles.source;
-  $$(".title-file").forEach((el) => el.classList.toggle("hidden", src === "manual"));
+  $$(".title-file").forEach((el) => el.classList.toggle("hidden", src === "manual" || src === "jazler_red"));
+  $$(".title-remote").forEach((el) => el.classList.toggle("hidden", src !== "jazler_red"));
+  renderPriority();
   $$(".title-manual").forEach((el) => el.classList.toggle("hidden", src !== "manual"));
   const hints = {
     manual: "Escriba el título o cargue una lista de canciones (.m3u, .pls o .txt) y envíelas con un clic o con «Enviar la siguiente».",
     jazler: "Automático con Jazler RadioStar 2: el emisor lee Exports\\NowOnAir.xml cada vez que Jazler cambia de tema y manda «Artista - Título». En cuñas y jingles manda el texto de arriba. No hace falta tocar nada en Jazler.",
+    jazler_red: "Jazler en otra PC: instale allí «Puente Jazler» (opción del instalador de Club25 Emisor); muestra su dirección (http://IP:8765) en su página de estado. Puede poner varios Jazler, uno por línea (también una ruta C:\\…\\NowOnAir.xml). Prioridad automática: manda el último Jazler que entró al aire y, si se va (satélite, espera o apagado más de 30 s), el anterior la recupera. Con «⭐ Dar prioridad» se fija uno a mano: manda siempre que pase música. Si informa un nombre fijo (en satélite, el nombre de la radio, o un nombre que no cambia en 8 min), se toma el otro hasta que su nombre de canción vuelva a cambiar. Si el que manda está en una cuña o jingle propios, se manda el texto de arriba (no la canción de otra estación). Pulse «Probar conexión» para ver qué informa cada uno.",
     file: "Automático con otro programa (RadioDJ, ZaraRadio, mAirList…): configure en ese programa que escriba lo que suena en un archivo de texto y ponga aquí su ruta.",
   };
   $("#titles-hint").textContent = hints[src] || "";
+}
+
+// Fuentes de «Jazler en otra PC» como las separa el emisor (puente.SplitSources).
+function remoteSources() {
+  const seen = new Set();
+  return (cfg.radio.titles.remote || "").split(/[\n\r,;]+/).map((s) => s.trim()).filter((s) => {
+    const k = s.toLowerCase();
+    if (!s || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+// Botones de prioridad: «Automática» (manda el último que entra) o un Jazler fijado a mano.
+function renderPriority() {
+  const ol = $("#prio-list");
+  if (!ol) return;
+  const srcs = remoteSources();
+  const pin = cfg.radio.titles.pinned || "";
+  const pinOk = !pin || srcs.some((s) => s.toLowerCase() === pin.toLowerCase());
+  ol.innerHTML = "";
+  srcs.forEach((s) => {
+    const on = pin && s.toLowerCase() === pin.toLowerCase();
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="src"></span><button class="btn mini" type="button"></button>`;
+    $(".src", li).textContent = s;
+    const b = $("button", li);
+    b.textContent = on ? "⭐ Con prioridad" : "⭐ Dar prioridad";
+    b.classList.toggle("on", !!on);
+    b.addEventListener("click", () => setPinned(on ? "" : s));
+    ol.append(li);
+  });
+  $("#prio-auto").classList.toggle("on", !pin || !pinOk);
+  $("#prio-note").textContent = !srcs.length ? "escriba arriba las direcciones de los puentes"
+    : pin && pinOk ? "manda el fijado mientras pase música; si se apaga, pasa a satélite o informa un nombre fijo, el otro hasta que cambie su canción"
+    : pin ? "el Jazler fijado ya no está en la lista: prioridad automática"
+    : "manda el último Jazler que entró al aire";
+}
+
+function setPinned(src) {
+  cfg.radio.titles.pinned = src;
+  renderPriority();
+  scheduleSave();
+  showOk(src ? "Prioridad fijada: " + src : "Prioridad automática: manda el último Jazler que entró al aire.");
 }
 
 function renderPlaylist() {
@@ -710,6 +769,7 @@ function showNowPlaying(np) {
   const st = $("#np-status");
   if (!np) { st.textContent = ""; return; }
   st.textContent = np.status ? "⚠ " + np.status : np.title ? (np.sent ? "✓ en Icecast" : "pendiente: se envía con la radio al aire") : "";
+  if (np.from && cfg && cfg.radio && cfg.radio.titles.source === "jazler_red" && remoteSources().length > 1) st.textContent += " · de " + np.from;
   st.classList.toggle("bad", !!np.status);
 }
 
@@ -726,6 +786,13 @@ function bindTitles() {
     scheduleSave();
     showOk("Jazler encontrado: " + p);
   }).catch(showError));
+  $("#prio-auto").addEventListener("click", () => setPinned(""));
+  $('[data-k="radio.titles.remote"]').addEventListener("input", (e) => { cfg.radio.titles.remote = e.target.value; renderPriority(); });
+  $("#test-puente").addEventListener("click", () => {
+    $("#test-puente").disabled = true;
+    api.TestPuente(cfg.radio.titles.remote || "").then((msg) => showOk(msg)).catch(showError)
+      .finally(() => ($("#test-puente").disabled = false));
+  });
   $('[data-k="radio.titles.source"]').addEventListener("change", () => {
     if (cfg.radio.titles.source === "jazler" && !cfg.radio.titles.file) {
       cfg.radio.titles.file = "C:\\Jazler RadioStar 2\\Exports\\NowOnAir.xml";
@@ -829,7 +896,7 @@ function renderSummary() {
         ["Ecualizador", esc(eqText(r.eq))],
       ]) +
       card("Canciones", "radio.canciones", [
-        ["Nombre desde", { manual: "a mano / lista", jazler: "Jazler RadioStar 2", file: "archivo de texto" }[r.titles.source] || r.titles.source],
+        ["Nombre desde", { manual: "a mano / lista", jazler: "Jazler RadioStar 2", jazler_red: "Jazler en otra PC (Puente Jazler)", file: "archivo de texto" }[r.titles.source] || r.titles.source],
         ["Sonando", lastNP && lastNP.title ? esc(lastNP.title) : "—"],
         ...(lastNP && lastNP.status ? [["Aviso", esc(lastNP.status), true]] : []),
       ]);
@@ -987,7 +1054,7 @@ function bindLicense() {
       $$('[data-k="panel.token"]').forEach((e) => (e.value = cfg.panel.token));
       closeModals();
       renderLicense();
-      showOk(`Programa autenticado: ${st.station.name} ${st.station.frequency}.`);
+      reloadStationData(`Programa autenticado: ${st.station.name} ${st.station.frequency}.`);
     }).catch((e) => { $("#auth-err").textContent = String(e && e.message ? e.message : e); })
       .finally(() => (btn.disabled = false));
   });
@@ -1015,7 +1082,7 @@ function bindLicense() {
   });
   $("#panel-auth").addEventListener("click", () => {
     api.Authenticate(cfg.panel.url, cfg.panel.token).then((st) => {
-      license = st; renderLicense(); showOk(`Programa autenticado: ${st.station.name} ${st.station.frequency}.`);
+      license = st; renderLicense(); reloadStationData(`Programa autenticado: ${st.station.name} ${st.station.frequency}.`);
     }).catch(showError);
   });
   on("licencia", (d) => { license = d.license; update = d.update; renderLicense(); });

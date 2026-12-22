@@ -1,0 +1,29 @@
+{{/* Descarga de Club25 Emisor (Admin → Emisión → Descargar Club25 Emisor).
+     Recibe: Emisor *domain.EmisorRelease, Installer *domain.EmisorInstaller, PanelURL string. */}}
+{{define "emisor-download"}}
+  {{if $.Installer}}{{with $.Installer}}
+  <p><a class="btn" href="/admin/emisor/download" download>Descargar el instalador de Club25 Emisor {{.Version}}</a>
+    <span class="small muted">{{bytesMB .Size}} MB · trae todo lo necesario (también ffmpeg)</span></p>
+  <ol class="small">
+    <li>En <a href="/admin/access">Tokens y claves</a>, genere el token de la frecuencia de esa ciudad y cópielo.</li>
+    <li>En la PC, abra el instalador y pulse Siguiente hasta terminar (no pide permisos de administrador).
+      Deja un acceso directo «Club25 Emisor» en el escritorio.</li>
+    <li>Ábralo y escriba <code>{{$.PanelURL}}</code> y el token. El programa carga solo todo lo de esa estación:
+      servidor, su punto de montaje, usuario, contraseña y los datos de la TV.</li>
+    <li>En Radio elija la entrada (micrófono, línea o audio de la PC) y pulse Emitir.</li>
+  </ol>
+  <p class="small muted">El programa se actualiza solo a la última versión publicada.</p>
+  {{end}}{{else}}{{with $.Emisor}}
+  <p><a class="btn" href="/admin/emisor/download" download>Descargar Club25 Emisor {{.Version}}</a>
+    <span class="small muted">{{bytesMB .Size}} MB · publicado el {{datetime .CreatedAt}}</span></p>
+  <ol class="small">
+    <li>En <a href="/admin/access">Tokens y claves</a>, genere el token de la frecuencia de esa ciudad y cópielo.</li>
+    <li>En la PC, guarde <code>club25-emisor.exe</code> en una carpeta junto con <code>ffmpeg.exe</code> (lo necesita para emitir).</li>
+    <li>Ábralo y, en Ajustes → Datos del panel, escriba <code>{{$.PanelURL}}</code> y el token.</li>
+    <li>En Radio elija la entrada (micrófono, línea o audio de la PC) y pulse Emitir.</li>
+  </ol>
+  {{else}}
+  <p class="muted">Todavía no hay una versión publicada para descargar. Pídasela al proveedor.</p>
+  {{end}}{{end}}
+  <p class="small muted">Use un solo programa por frecuencia (Club25 Emisor o Club25 Estudio): Icecast acepta una sola fuente por montaje.</p>
+{{end}}

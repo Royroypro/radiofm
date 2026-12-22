@@ -39,7 +39,7 @@ Si al iniciar falta un dato, el aviso lleva directo al apartado donde está.
 | **Arranque y segundo plano** | pestaña «Arranque»: **Iniciar con Windows** (se abre solo al iniciar sesión, oculto junto al reloj), **Empezar a emitir al abrir** (inicia solo lo marcado con «Emitir») y **Seguir en segundo plano** (la X oculta la ventana y la emisión sigue). Ícono junto al reloj: muestra el estado al pasar el mouse; clic = abrir la ventana; clic derecho = Mostrar / Iniciar / Detener todo / Salir. Abrir el programa otra vez trae la ventana que ya está corriendo (una sola copia). |
 | **Bloque «Mejoras»** | en las pestañas Radio y TV reúne la **ganancia** (deslizador de -30 a +30 dB), el botón **MEJORA** y el **ecualizador**. Todo se aplica al aire, sin cortar (la ganancia con el filtro `volume@ganancia`). |
 | **Ecualizador** | 10 bandas (32 Hz a 16 kHz, ±12 dB) para la radio y para el audio de la TV, con deslizadores. Se cambia **al aire, sin cortar**. Perfiles de fábrica: Plano, Radio FM, Modo fiesta, Voz / programa hablado, Reggaetón / urbano, Cumbia / salsa, Rock, Baladas, Música suave y Clásica / instrumental. Se pueden **guardar perfiles propios** con nombre (y borrarlos). Doble clic en una banda la deja en 0. Un limitador final (-0,3 dBFS) evita que se sature al subir bandas. |
-| **Nombre de la canción** | se ve en la web y en los reproductores (metadatos de Icecast, `/admin/metadata`; MP3 y AAC). Tres fuentes: **Jazler RadioStar 2** (automático), **archivo de texto de otro programa** (automático) o **a mano / lista de canciones** (`.m3u`, `.m3u8`, `.pls`, `.txt`; clic en ▶ o «Enviar la siguiente»). En cuñas, jingles y pausas envía un texto configurable (por ejemplo «Radio Club 25»). Se reenvía solo cada vez que la radio se reconecta. |
+| **Nombre de la canción** | se ve en la web y en los reproductores (metadatos de Icecast, `/admin/metadata`; MP3 y AAC). Cuatro fuentes: **Jazler RadioStar 2 en esta PC** (automático), **Jazler en otra PC** (por Puente Jazler), **archivo de texto de otro programa** (automático) o **a mano / lista de canciones** (`.m3u`, `.m3u8`, `.pls`, `.txt`; clic en ▶ o «Enviar la siguiente»). En cuñas, jingles y pausas envía un texto configurable (por ejemplo «Radio Club 25»). Se reenvía solo cada vez que la radio se reconecta. |
 | Registro | pestaña Registro y `%APPDATA%\Club25 Emisor\emisor.log`, sin claves |
 
 ## Por qué este stack: Go + Wails v2 + ffmpeg
@@ -90,11 +90,13 @@ tomados de `docs/streaming.md`: servidor `radioclub25peru.com`, Icecast `8010` m
 
 Las claves se cargan de una de tres maneras:
 
-1. **Traer datos del panel** (recomendado): en «Datos del panel» se escribe la dirección de la web y el
-   token de **Admin → Estudio (PC)**, el mismo que usa Club25 Estudio. El emisor llama a
-   `GET /api/studio/config` (endpoint autenticado que ya existe; no hizo falta cambiar el servidor) y
-   carga servidor, puertos, montaje de la frecuencia, ruta, usuario y **clave de la TV**. La contraseña de
-   fuente de Icecast **no** viaja por esa API, por diseño (`docs/api.md`): se escribe una vez en la pestaña Radio.
+1. **Con el token** (recomendado, 1.6.1+): al pegar la dirección de la web y el token de la frecuencia
+   (**Admin → Tokens y claves**), el emisor llama a `GET /api/studio/config` y carga **todo lo de esa
+   estación**: servidor, puerto, **su** montaje, usuario y **contraseña de fuente** de Icecast, nombre,
+   descripción y web del stream, el texto para cuñas y pausas, y servidor, puertos, ruta, usuario y clave
+   de la TV. Con un token nuevo también marca «Emitir»: la radio, y la TV solo en la frecuencia
+   principal (la TV es un solo canal para todas). «Traer datos del panel» vuelve a cargarlos sin tocar
+   «Emitir». Las claves se guardan cifradas (DPAPI).
 2. **Pegar datos**: se pega lo que muestra el panel (la URL RTMP completa, la URL SRT, `icecast://…`, o
    servidor y clave por separado, como en OBS) y el emisor lo reparte en los campos.
 3. **A mano**, en las pestañas Radio y TV.
@@ -136,9 +138,69 @@ internet. Para unirlos:
    emisor lee `C:\Jazler RadioStar 2\Exports\NowOnAir.xml`, que Jazler reescribe con cada tema, y
    manda «Artista - Título». Los eventos que no son canciones (cuñas, jingles, sweepers, pausa) usan el
    «Texto en cuñas, jingles y pausas». El botón «🔍 Buscar Jazler» encuentra el archivo si Jazler está
-   en otra carpeta. No hay que configurar nada en Jazler ni se escribe nada en sus archivos.
+   en otra carpeta; desde 1.6.2 busca en cada carpeta de primer nivel de las unidades y de Archivos de
+   programa (`internal/jazlerfind`), y si el archivo configurado desaparece (carpeta renombrada) el
+   emisor cambia solo al nuevo. No se escribe nada en los archivos de Jazler. En Jazler (Options →
+   Internet File Updating Services) conviene desmarcar «Put announcement that the service is not
+   available in the title field of the XML».
 3. Archivos de Windows-1252 (acentos y ñ de programas viejos) se leen bien. Un archivo a medio escribir
    se ignora hasta la vuelta siguiente (se mira cada 1,5 s).
+
+#### Jazler en otra PC: Puente Jazler (1.6.2)
+
+Si Jazler está en una PC y el emisor en otra, no hace falta compartir carpetas (que piden iniciar sesión
+y se caen). En la PC de Jazler se instala **Puente Jazler** (componente opcional del mismo instalador,
+`cmd/puente-jazler`, `internal/puente`): un programa sin ventana que arranca con Windows, encuentra
+`NowOnAir.xml` y lo publica en la red local por HTTP en el puerto **8765**:
+
+| Ruta | Qué da |
+|---|---|
+| `GET /nowonair.xml` | el archivo tal cual; `ETag` y `304` si no cambió; `503` si no encuentra Jazler |
+| `GET /estado` | JSON: archivo, fecha, lo que suena, direcciones `http://IP:8765` para el emisor |
+| `GET /` | página de estado (menú Inicio → Club25 Emisor → «Puente Jazler (estado)») |
+
+El instalador pide una vez permiso de administrador (UAC) para abrir el puerto 8765 en el firewall,
+solo en redes privadas y de dominio. Registro: `%LOCALAPPDATA%\Club25 Puente Jazler\puente.log`.
+
+En el emisor: Radio → Canciones → «Jazler en otra PC (Puente Jazler)», la dirección (basta la IP:
+`192.168.1.20` se completa a `http://192.168.1.20:8765`) y «🔌 Probar conexión». El emisor consulta el
+puente cada 1,5 s; si no responde, lo avisa en «Sonando ahora» y la emisión sigue sin cambios.
+
+Cuando Jazler pasa el **satélite** no sabe qué canción suena: escribe un evento que no es canción y el
+emisor manda el «Texto en cuñas, jingles y pausas».
+
+**Varios Jazler (1.6.3; prioridad desde 1.6.4).** En «Puentes Jazler» se pueden poner varias fuentes,
+una por línea: direcciones de Puente Jazler o rutas de `NowOnAir.xml`. Sirve cuando dos estaciones
+comparten la programación a ratos. Cada 1,5 s se leen todas (`internal/puente/combine.go`, `Priority`):
+
+- una fuente está **al aire** si responde y Jazler pasa su programación (canción, cuña, jingle); no lo
+  está si no responde, está en espera (`idle`), en satélite o enlace externo;
+- **manda la última que entró al aire**; si se va, la anterior recupera la prioridad. Pierde su turno
+  solo tras 30 s seguidos fuera (una pausa corta entre temas no cuenta). El orden de la lista solo
+  desempata cuando entran a la vez (al abrir el emisor);
+- si la que manda está en una **cuña, jingle o sweeper propios**, se envía el «Texto en cuñas, jingles y
+  pausas»: al aire suena la publicidad local, no la canción de la otra estación;
+- **prioridad a mano (1.6.5):** debajo de la lista, «⭐ Dar prioridad» fija una fuente (`titles.pinned`) y
+  «Automática» vuelve a la regla anterior. La fijada manda siempre que esté al aire; mientras está
+  apagada, en satélite o en espera se usa la regla automática entre las demás, y al volver manda al
+  instante. «Sonando ahora» dice de qué fuente sale el nombre;
+- **nombre fijo (1.6.6):** una fuente cuyo «nombre de canción» es el de la radio (texto de cuñas,
+  nombre del stream o «Radio Club 25») o no cambia en 8 minutos no está al aire: es Jazler en satélite.
+  Se toma la otra al instante (o a los 8 min) y, en cuanto el nombre cambia, la fuente vuelve a contar.
+  «Probar conexión» explica por qué una fuente «no cuenta»;
+- **modo de Jazler (1.6.7):** del `eventType` de `NowOnAir.xml` se saca el modo (`nowplaying.Mode`):
+  `song` con título = música; **`rebroadcast` = satélite** (Jazler retransmite; escribe «Sorry, this
+  service is not available at the moment.»); `idle` o vacío = en espera; lo demás (`spot`, `jingle`…) =
+  tanda. Satélite y espera dejan paso a la otra fuente al instante. Puente Jazler muestra el modo en su
+  página y en `/estado` (`modo`, `modo_texto`), y «Probar conexión» también;
+- **evento desconocido sin canciones (1.6.7):** una cuña, jingle u otro evento sin canción solo cuenta
+  como «al aire» si esa fuente pasó una canción en los últimos 10 minutos (tanda local entre temas).
+  Sin canciones desde antes, o ninguna desde que se abrió el emisor, es satélite o programa externo:
+  se toma la otra hasta que vuelva la música.
+
+Un puente de **otra ciudad** tiene que ser alcanzable desde la PC del emisor: por una VPN entre las
+sedes, o abriendo el puerto 8765 hacia la PC de Jazler en el router de esa sede (solo publica lo que
+suena). «🔌 Probar conexión» muestra qué informa cada fuente y cuál se enviaría ahora.
 
 Otros programas (RadioDJ, ZaraRadio, mAirList…): configúrelos para escribir «lo que suena» en un archivo
 de texto y elija «Archivo de texto de otro programa». Se usa la primera línea.
@@ -186,8 +248,9 @@ presentes, en 0 dB si está apagado; al aire se mandan solo las bandas que cambi
 
 ## Uso
 
-1. Deje `ffmpeg.exe` en la misma carpeta que `club25-emisor.exe` (el paquete ya lo trae).
-2. **Datos del panel** → token → *Traer datos del panel*.
+1. Instale con `Club25Emisor-Instalador-<versión>.exe` (trae `ffmpeg.exe`; ver «Instalador»). Sin instalador,
+   deje `ffmpeg.exe` en la misma carpeta que `club25-emisor.exe`.
+2. Escriba la dirección de la web y el token de la frecuencia: los datos de la estación se cargan solos.
 3. **Radio**: entrada (micrófono o línea), ganancia, formato, bitrate y contraseña de fuente.
 4. **TV**: video (cámara, capturadora o pantalla), audio de la TV, resolución, fps, bitrate,
    codificador (x264, o NVENC/Quick Sync/AMF si la PC los tiene) y RTMP o SRT (SRT aguanta mejor las
@@ -246,10 +309,42 @@ $env:CGO_ENABLED = "1"; wails build -clean -trimpath -platform windows/amd64
 
 Con `CGO_ENABLED=0` también compila, pero sin la opción «Audio de la PC».
 
+Desde Linux (Docker con mingw-w64, también con CGO):
+
+```bash
+emisor/scripts/compilar.sh 1.6.1
+```
+
 El resultado queda en `build\bin\club25-emisor.exe`. Para desarrollar la interfaz sin compilar, abra
 `frontend/dist/index.html` en un navegador: sin Wails usa un backend de demostración.
 
-## Empaquetar para Windows
+## Instalador (lo que se entrega a una PC nueva)
+
+`scripts/instalador.nsi` arma **un solo `.exe`** (NSIS) con `club25-emisor.exe`, `ffmpeg.exe` y LEEME.
+Instala por usuario en `%LOCALAPPDATA%\Programs\Club25 Emisor` (sin administrador, para que la
+actualización automática pueda cambiar su propio `.exe`), crea accesos en el escritorio y en el menú
+Inicio, un desinstalador en «Aplicaciones instaladas», y cierra el programa si está abierto. No toca la
+configuración (`%APPDATA%\Club25 Emisor`).
+
+Desde Linux (usa NSIS dentro de Docker; la imagen `club25-nsis` se construye sola la primera vez):
+
+```bash
+emisor/scripts/instalador.sh 1.6.0 data/emisor/1/club25-emisor.exe /ruta/ffmpeg.exe
+```
+
+El `ffmpeg.exe` es el «essentials» 7.1.1 de gyan.dev (estático, con libmp3lame, libopus, libvorbis,
+libx264, libsrt, NVENC, AMF y Quick Sync):
+<https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip>
+(SHA-256 del zip `04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47e5e6404e4a2d4`).
+En Windows, con NSIS instalado, el mismo `.nsi` se compila con `makensis` (ver su encabezado).
+
+El resultado, `build/dist/Club25Emisor-Instalador-<versión>.exe` (~27 MB), se sube en
+**Superadmin → Club25 Emisor → Instalador para PC nuevas**, y es lo que descargan los administradores
+en Admin → Tokens y claves. Puede traer una versión anterior a la vigente: al autenticarse, el
+programa se actualiza solo. Las versiones nuevas se siguen publicando como `.exe` suelto
+(actualización automática); el instalador solo hace falta rehacerlo si cambia ffmpeg o el instalador.
+
+## Empaquetar para Windows (zip)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\empaquetar.ps1
@@ -319,11 +414,14 @@ internal/loopback/       captura de lo que suena en una salida (WASAPI loopback)
 internal/ffmpeg/         argumentos de ffmpeg; lectura de dispositivos, códecs, progreso y niveles; explicaciones de errores
 internal/runner/         supervisor de un proceso ffmpeg: estados, reconexión, cuelgues, cierre
 internal/nowplaying/     lo que suena: NowOnAir.xml de Jazler, archivo de texto y listas de canciones
+internal/jazlerfind/     buscar NowOnAir.xml de Jazler aunque la carpeta cambie de nombre
+internal/puente/         Puente Jazler: servidor HTTP en la PC de Jazler y cliente del emisor
 internal/panel/          GET /api/studio/config, datos pegados, título a Icecast
 internal/ui/             puente con la ventana (métodos para JS y eventos "estado", "registro", "dispositivos")
 internal/icefake/        Icecast mínimo para pruebas
 internal/integration/    pruebas de punta a punta con ffmpeg real
 cmd/emisor-consola/      el emisor sin ventana
+cmd/puente-jazler/       Puente Jazler (se instala en la PC de Jazler; lo compila scripts/instalador.sh)
 cmd/icecast-prueba/      Icecast mínimo como programa
 scripts/empaquetar.ps1   zip para Windows
 scripts/logo.py          dibuja el logo (build/appicon.png y build/windows/icon.ico; el mismo de frontend/dist/logo.svg)

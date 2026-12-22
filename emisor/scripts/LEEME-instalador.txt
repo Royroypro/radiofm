@@ -1,0 +1,48 @@
+Club25 Emisor
+=============
+
+El instalador dejó en esta carpeta todo lo necesario para emitir:
+  club25-emisor.exe   el programa (acceso directo en el escritorio y en el menú Inicio)
+  ffmpeg.exe          el que codifica y envía la señal; no lo borre ni lo mueva
+  Desinstalar.exe     quita el programa (su configuración queda guardada)
+
+Para empezar a emitir
+1. Abra Club25 Emisor. Escriba la dirección del panel de su radio y el token de la frecuencia
+   (Admin → Accesos y seguridad → Tokens y claves). Sin token el programa queda bloqueado.
+2. Con el token, el programa carga solo todo lo de esa estación: servidor, puerto, su punto de
+   montaje, usuario, contraseña y los datos de la TV. No hay que escribirlos.
+3. Radio → Entrada: elija micrófono o línea, o «audio de la PC» (lo que suena en los altavoces).
+4. Pulse ▶ Iniciar. La TV es un solo canal para todas las ciudades: solo la PC de la frecuencia
+   principal la deja marcada para emitir.
+5. Ajustes → Arranque: «Iniciar con Windows» y «Empezar a emitir al abrir» para que la PC transmita
+   sola al encender.
+
+Use un solo programa por frecuencia (Club25 Emisor o Club25 Estudio): el servidor acepta una sola
+fuente a la vez.
+
+El programa se actualiza solo cuando hay una versión nueva. Para reinstalarlo, vuelva a ejecutar el
+instalador: conserva la configuración.
+
+ffmpeg (https://ffmpeg.org) se distribuye bajo la licencia GPL v3. Build usado: gyan.dev
+«essentials»; su código fuente está en https://ffmpeg.org/download.html y https://www.gyan.dev/ffmpeg/builds/
+
+Puente Jazler (Jazler en una PC y el emisor en otra)
+Si Jazler RadioStar 2 está en otra PC de la red, ejecute este mismo instalador en la PC de Jazler y
+marque solo «Puente Jazler» (puede desmarcar Club25 Emisor). Acepte la ventana de Windows que pide
+permiso para el firewall. El puente:
+  - arranca solo con Windows, sin ventana, y no necesita iniciar sesión en carpetas compartidas;
+  - encuentra solo la carpeta de Jazler (aunque se le cambie el nombre) y publica lo que suena;
+  - muestra su dirección en menú Inicio → Club25 Emisor → «Puente Jazler (estado)»,
+    por ejemplo http://192.168.1.20:8765
+En la PC del emisor: Radio → Canciones → «Jazler en otra PC (Puente Jazler)», escriba esa dirección
+y pulse «Probar conexión». Conviene que la PC de Jazler tenga IP fija en la red.
+Si Jazler pasa el satélite, no informa canciones: el emisor manda el «Texto en cuñas, jingles y pausas».
+Varios Jazler: en el emisor puede poner varias direcciones, una por línea. Manda el último Jazler que
+entró al aire; si se va (satélite, espera o apagado más de 30 segundos), el anterior recupera la
+prioridad. Si el que manda pasa una cuña o jingle propios, se envía el texto de cuñas.
+Con «Dar prioridad» se fija un Jazler a mano: manda siempre que esté al aire; si se apaga o pasa a
+satélite, se usa el otro mientras tanto. «Automática» vuelve a la regla del último que entra.
+Si un Jazler en satélite informa siempre el nombre de la radio (o un nombre que no cambia en 8 minutos),
+se toma el otro hasta que vuelva a cambiar el nombre de la canción. Lo mismo si lleva más de 10 minutos
+sin pasar canciones (satélite o programa externo). Cuando Jazler retransmite el satélite escribe el evento
+«rebroadcast»: el emisor lo reconoce como satélite y toma el otro Jazler al instante.

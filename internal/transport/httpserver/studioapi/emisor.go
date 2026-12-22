@@ -3,7 +3,6 @@ package studioapi
 import (
 	"io"
 	"net/http"
-	"os"
 	"strconv"
 	"time"
 
@@ -64,18 +63,9 @@ func (h *Handler) EmisorInfo(w http.ResponseWriter, r *http.Request) {
 
 // EmisorDownload entrega el .exe de la última versión: GET /api/studio/emisor/download
 func (h *Handler) EmisorDownload(w http.ResponseWriter, r *http.Request) {
-	rel, err := h.Emisor.Latest(r.Context())
+	rel, f, err := h.Emisor.OpenLatest(r.Context())
 	if err != nil {
 		h.fail(w, err)
-		return
-	}
-	if rel == nil {
-		h.fail(w, domain.ErrNotFound)
-		return
-	}
-	f, err := os.Open(h.Emisor.ReleasePath(rel))
-	if err != nil {
-		h.fail(w, domain.ErrNotFound)
 		return
 	}
 	defer f.Close()
