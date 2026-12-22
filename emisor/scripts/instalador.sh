@@ -10,8 +10,10 @@
 #
 # - club25-emisor.exe: el compilado en Windows (wails build; ver README) o el de una versión ya
 #   publicada (data/emisor/<id>/club25-emisor.exe en el servidor).
-# - ffmpeg.exe: estático para Windows, el «essentials» de gyan.dev (versión 7.1.x, la probada):
-#   https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip
+# - ffmpeg.exe: el build fijado en scripts/get-ffmpeg.ps1 (BtbN n8.1.3, el de Club25 Estudio; RTSP,
+#   SRT, NVENC/QSV/AMF). BtbN borra sus autobuilds viejos: si ya no se descarga, use la copia
+#   verificada que el servidor publica para Estudio (data/uploads/estudio/tools/ffmpeg-<versión>/,
+#   SHA-256 en data/uploads/estudio/manifest.json).
 #
 # En Windows, con NSIS instalado, sirve el mismo .nsi (ver el encabezado de instalador.nsi).
 # El resultado se publica en Superadmin → Club25 Emisor → «Instalador».
